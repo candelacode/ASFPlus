@@ -22,7 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ASFPlus\ASFPlus.csproj" />
-    <ProjectReference Include="..\ArchiSteamFarm\ArchiSteamFarm\ArchiSteamFarm.csproj" ExcludeAssets="all" Private="False" />
+    <ProjectReference Include="..\ArchiSteamFarm\ArchiSteamFarm\ArchiSteamFarm.csproj" Private="True" />
   </ItemGroup>
 
   <ItemGroup>

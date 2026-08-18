@@ -3,7 +3,7 @@
 
 	<PropertyGroup>
 		<PluginName>ASFPlus</PluginName>
-		<Version>0.1.0.0</Version>
+		<Version>1.0.0.0</Version>
 	</PropertyGroup>
 
 	<PropertyGroup>
@@ -56,9 +56,9 @@
 
 	<!--
 		CA1724: The plugin entry type ASFPlus intentionally shares the ASFPlus
-		namespace, matching the ASFEnhance convention where the main plugin
-		class and its namespace have the same name. With AnalysisMode set to
-		AllEnabledByDefault this rule otherwise fails the build.
+		namespace, where the main plugin class and its namespace have the same
+		name. With AnalysisMode set to AllEnabledByDefault this rule otherwise
+		fails the build.
 	-->
 	<PropertyGroup>
 		<NoWarn>$(NoWarn);CA1724</NoWarn>

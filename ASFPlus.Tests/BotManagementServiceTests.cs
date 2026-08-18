@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Threading.Tasks;
 using ASFPlus;
 using Xunit;
@@ -42,6 +43,28 @@ public class BotManagementServiceTests {
 		var result = await service.GetAllBotsStatusAsync();
 
 		Assert.NotNull(result);
+	}
+
+	[Fact]
+	public async Task GetAllBotsStatusAsync_MissingConfigDirectory_ReturnsEmpty() {
+		string originalDirectory = Directory.GetCurrentDirectory();
+		string emptyDirectory = Path.Combine(Path.GetTempPath(), $"asfplus-tests-{Guid.NewGuid():N}");
+		Directory.CreateDirectory(emptyDirectory);
+
+		try {
+			Directory.SetCurrentDirectory(emptyDirectory);
+
+			var service = new BotManagementService();
+
+			var enabled = await service.GetEnabledBotsAsync();
+			var disabled = await service.GetDisabledBotsAsync();
+
+			Assert.Empty(enabled);
+			Assert.Empty(disabled);
+		} finally {
+			Directory.SetCurrentDirectory(originalDirectory);
+			Directory.Delete(emptyDirectory, recursive: true);
+		}
 	}
 
 	[Fact]

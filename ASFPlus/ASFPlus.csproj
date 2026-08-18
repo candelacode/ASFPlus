@@ -8,6 +8,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<PackageReference Include="AngleSharp" IncludeAssets="compile" />
 		<PackageReference Include="JetBrains.Annotations.Sources" PrivateAssets="all" />
 		<PackageReference Include="Microsoft.AspNetCore.OpenApi" IncludeAssets="compile" />
 		<PackageReference Include="SteamKit2" IncludeAssets="compile" />

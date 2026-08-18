@@ -21,7 +21,7 @@ namespace ASFPlus;
 
 [Export(typeof(IPlugin))]
 [UsedImplicitly]
-public sealed class ASFPlus : IASF, IBot, IBotConnection, IGitHubPluginUpdates, IBotModules, IBotTradeOfferResults {
+public sealed class ASFPlus : IASF, IBot, IBotConnection, IBotCommand2, IGitHubPluginUpdates, IBotModules, IBotTradeOfferResults {
 	private static readonly ConcurrentDictionary<string, IReadOnlyDictionary<string, JsonElement>?> BotAdditionalProperties = new();
 	private static readonly ConcurrentDictionary<string, bool> BotStartupScanned = new();
 
@@ -102,6 +102,30 @@ public sealed class ASFPlus : IASF, IBot, IBotConnection, IGitHubPluginUpdates, 
 
 		bot.ArchiLogger.LogGenericInfo($"{bot.BotName}: Found {receivedItems.Count} CS item(s) received in trade.");
 		await CSItemForwarder.ForwardCsItemsToMaster(bot, receivedItems).ConfigureAwait(false);
+	}
+
+	public async Task<string?> OnBotCommand(Bot bot, EAccess access, string message, string[] args, ulong steamID = 0) {
+		ArgumentNullException.ThrowIfNull(bot);
+		ArgumentNullException.ThrowIfNull(args);
+
+		if (args.Length == 0) {
+			return null;
+		}
+
+		if (!IsBadgeCraftCommand(args[0], access)) {
+			return null;
+		}
+
+		return await BadgeCraftingCommand.ResponseCraftBadge(bot).ConfigureAwait(false);
+	}
+
+	internal static bool IsBadgeCraftCommand(string command, EAccess access) {
+		ArgumentException.ThrowIfNullOrEmpty(command);
+
+		return command.ToUpperInvariant() switch {
+			"CRAFTBADGE" or "CRAFTBADGES" or "CB" when access >= EAccess.Master => true,
+			_ => false
+		};
 	}
 
 	private static bool IsSendCsItemsEnabled(Bot bot) {

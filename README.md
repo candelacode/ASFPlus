@@ -9,6 +9,7 @@ A plugin for [ArchiSteamFarm](https://github.com/JustArchiNET/ArchiSteamFarm) th
 - **Startup scan** of bot CS inventory when the bot logs on.
 - **Per-bot opt-in** via the `SendCSItems` JSON property (default: `false`).
 - **Explicit state logging** so you can confirm forwarding is on or off at a glance.
+- **Badge crafting command**: craft all of a bot's craftable Steam badges for 100 XP each and profile level-ups.
 - **Automatic updates** via GitHub releases.
 
 ## Installation
@@ -114,6 +115,22 @@ When CS items appear in a bot's inventory, the plugin sends a trade offer contai
 - **Trade results**: after a bot processes a trade offer, any CS items it received are forwarded.
 
 If the bot's master is the bot itself, or no master is configured, the plugin logs a warning and skips the trade. If `SendInventory` fails, the plugin logs the error and does not retry.
+
+## Badge crafting
+
+Send the `CRAFTBADGE` command (aliases: `CRAFTBADGES`, `CB`) to a bot to craft every badge it is able to craft:
+
+```
+CRAFTBADGE
+```
+
+Requires **Master** access. Each successfully crafted badge grants the bot's Steam profile 100 XP, and crafting enough badges can level the profile up. Note that crafting consumes the badge's card drops.
+
+**Responses:**
+- `<botName> Crafted X/Y badge(s) successfully.` — reported after the crafts complete.
+- `<botName> No craftable badges found.` — the bot has nothing craftable.
+- `<botName> Bot is not connected.` — the bot is not connected and logged on.
+- `<botName> Failed to fetch craftable badges (network error).` — the badges page could not be fetched.
 
 ## Automatic updates
 

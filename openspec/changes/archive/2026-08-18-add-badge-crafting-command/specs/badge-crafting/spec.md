@@ -1,0 +1,61 @@
+## Purpose
+
+Defines the badge-crafting command that lets a bot craft its craftable Steam badges, granting 100 XP per badge and enabling Steam profile level-ups.
+
+## ADDED Requirements
+
+### Requirement: Craft all craftable badges command
+The plugin SHALL respond to the `CRAFTBADGE`/`CRAFTBADGES`/`CB` command sent to a bot, causing it to craft every Steam badge it is able to craft.
+
+#### Scenario: Bot is connected and has craftable badges
+- **WHEN** a user with Master access sends `CRAFTBADGE` (or `CB`) to a connected bot
+- **AND** the bot has at least one craftable badge
+- **THEN** the plugin fetches the bot's craftable badges from its Steam Community badges page
+- **AND** crafts each craftable badge (normal and foil variants as available)
+- **AND** reports how many badges were crafted successfully
+
+#### Scenario: Bot has no craftable badges
+- **WHEN** a user with Master access sends `CRAFTBADGE` to a connected bot
+- **AND** the bot has no craftable badges
+- **THEN** the plugin responds indicating no craftable badges were found
+
+#### Scenario: Bot is not connected
+- **WHEN** the `CRAFTBADGE` command is sent to a bot that is not connected and logged on
+- **THEN** the plugin responds that the bot is not connected
+- **AND** does not attempt to fetch or craft any badges
+
+#### Scenario: Network error during badge fetch
+- **WHEN** the plugin cannot fetch the bot's craftable badges page (network failure)
+- **THEN** the plugin responds with an error indicating the request failed
+- **AND** does not attempt to craft any badges
+
+#### Scenario: Insufficient access
+- **WHEN** a user without Master access sends `CRAFTBADGE`
+- **THEN** the plugin does not execute the craft
+- **AND** ASF rejects the command as unauthorized
+
+### Requirement: Craft badge grants XP and can level up
+Crafting each badge SHALL grant 100 XP to the bot's Steam profile, which may cause the profile to level up as a result of the crafted badge(s).
+
+#### Scenario: Single badge crafted grants XP
+- **WHEN** the plugin successfully crafts one badge
+- **THEN** the bot's Steam profile gains 100 XP from that badge
+
+#### Scenario: Crafting enough badges levels up the profile
+- **WHEN** the plugin crafts enough badges that the accumulated XP crosses the next profile level threshold
+- **THEN** the bot's Steam profile levels up
+
+### Requirement: Craft failure does not halt remaining badges
+A failed craft attempt for one badge SHALL NOT prevent the plugin from attempting the remaining craftable badges.
+
+#### Scenario: One craft fails among many
+- **WHEN** crafting multiple badges and one craft request fails
+- **THEN** the plugin continues crafting the other badges
+- **AND** the final response reports only the successfully crafted count
+
+### Requirement: Report craft results
+The plugin SHALL report the outcome of the badge-crafting command to the user who invoked it.
+
+#### Scenario: Partial success reported
+- **WHEN** some but not all craftable badges were crafted successfully
+- **THEN** the plugin reports the number of successful crafts out of the total attempted

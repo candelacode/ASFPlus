@@ -163,6 +163,10 @@ public sealed class BotManagementService {
 		var enabled = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		var disabled = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+		if (!Directory.Exists(configDirectory)) {
+			return (enabled, disabled);
+		}
+
 		foreach (var file in Directory.GetFiles(configDirectory)) {
 			var fileName = Path.GetFileName(file);
 			if (string.IsNullOrWhiteSpace(fileName) || IgnoredFiles.Contains(fileName)) {
