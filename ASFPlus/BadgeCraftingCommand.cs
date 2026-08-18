@@ -7,7 +7,7 @@ using ArchiSteamFarm.Steam;
 namespace ASFPlus;
 
 internal static class BadgeCraftingCommand {
-	internal static async Task<string?> ResponseCraftBadge(Bot bot) {
+	internal static async Task<string?> ResponseCraftBadge(Bot bot, int? count = null) {
 		ArgumentNullException.ThrowIfNull(bot);
 
 		if (!bot.IsConnectedAndLoggedOn) {
@@ -23,8 +23,10 @@ internal static class BadgeCraftingCommand {
 			return $"<{bot.BotName}> No craftable badges found.";
 		}
 
+		int total = GetCappedCount(craftableAppIds.Count, count);
+
 		int success = 0;
-		foreach (KeyValuePair<int, int> entry in craftableAppIds) {
+		foreach (KeyValuePair<int, int> entry in craftableAppIds.Take(total)) {
 			if (await BadgeCraftingWebRequest.CraftBadge(bot, entry.Key, entry.Value < 0, 1).ConfigureAwait(false)) {
 				success++;
 			}
@@ -32,7 +34,11 @@ internal static class BadgeCraftingCommand {
 			await Task.Delay(800).ConfigureAwait(false);
 		}
 
-		return FormatCraftResult(bot.BotName, success, craftableAppIds.Count);
+		return FormatCraftResult(bot.BotName, success, total);
+	}
+
+	internal static int GetCappedCount(int total, int? count) {
+		return count.HasValue ? Math.Min(count.Value, total) : total;
 	}
 
 	internal static string FormatCraftResult(string botName, int success, int total) {

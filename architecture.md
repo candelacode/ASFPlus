@@ -29,7 +29,7 @@ ASFPlus/
 - `CSItemForwarder` — depends on `Bot`; owns the `ForwardCsItemsToMaster` and `PerformStartupScan` methods.
 - `BotManagementService` — no `Bot` dependency; manipulates bot config archives in ASF's config directory.
 - `BotManagerController` — ASP.NET controller exposing the REST endpoints.
-- `BadgeCraftingCommand` — command entry; checks the bot is connected, fetches craftable badges, crafts each serially, and formats the success/total result.
+- `BadgeCraftingCommand` — command entry; checks the bot is connected, fetches craftable badges, caps crafts to the optional count (or all when none given), crafts each serially, and formats the success/total result.
 - `BadgeCraftingWebRequest` — Steam Community HTTP: fetches the craftable-badges page (`UrlGetToHtmlDocumentWithSession`) and crafts a badge via the `ajaxcraftbadge` POST (`UrlPostToJsonObjectWithSession`), returning success when the response `EResult` is `OK`.
 - `BadgeCraftingHtmlParser` — pure parser of the badges page into `Dictionary<int, int>` (appid → level, negative for foil).
 
@@ -39,7 +39,7 @@ The plugin implements several ASF plugin interfaces and consults the per-bot `Se
 
 ### Command surface — `OnBotCommand`
 
-The plugin implements `IBotCommand2` so it can respond to commands sent to a bot via Steam chat or IPC. `OnBotCommand` dispatches the `CRAFTBADGE`/`CRAFTBADGES`/`CB` command (at Master access) to `BadgeCraftingCommand.ResponseCraftBadge`; unrecognized commands return `null` so ASF or other plugins can handle them.
+The plugin implements `IBotCommand2` so it can respond to commands sent to a bot via Steam chat or IPC. `OnBotCommand` dispatches the `CRAFTBADGE`/`CRAFTBADGES`/`CB` command (at Master access) to `BadgeCraftingCommand.ResponseCraftBadge`, first parsing an optional count argument (`args[1]`) with `TryParseBadgeCraftCount` — a non-positive or non-numeric count yields an "Invalid badge count." response without crafting; unrecognized commands return `null` so ASF or other plugins can handle them.
 
 ### Startup scan — `OnBotLoggedOn`
 
@@ -75,13 +75,13 @@ The controller (`/Api/BotManager/Enable`, `/Disable`, `/IsEnabled/{botName}`, `/
 
 ### Badge crafting — `CRAFTBADGE` / `CB`
 
-`BadgeCraftingCommand.ResponseCraftBadge(bot)` runs on the `CRAFTBADGE`/`CRAFTBADGES`/`CB` command (Master access):
+`BadgeCraftingCommand.ResponseCraftBadge(bot, count)` runs on the `CRAFTBADGE`/`CRAFTBADGES`/`CB` command (Master access, optional `count` argument):
 
 1. Returns "Bot is not connected." if the bot is not connected and logged on.
 2. Fetches the craftable badges via `BadgeCraftingWebRequest.FetchCraftableBadgeDict`, which GETs `<profile>/badges/` with `UrlGetToHtmlDocumentWithSession` and parses the page with `BadgeCraftingHtmlParser`. A null fetch yields a network-error response.
 3. Returns "No craftable badges found." if the map is empty.
-4. Otherwise crafts each badge serially (with a short delay between requests) via `BadgeCraftingWebRequest.CraftBadge`, POSTing `appid`, `series=1`, `border_color` (foil flag), `levels=1` to `<profile>/ajaxcraftbadge/` and checking the response `EResult` is `OK`. Each successful craft grants the profile 100 XP.
-5. Reports `<botName> Crafted X/Y badge(s) successfully.`
+4. Caps the number of badges to craft via `GetCappedCount` — the given `count` when present, otherwise the full list size — then crafts that many badges serially (with a short delay between requests) via `BadgeCraftingWebRequest.CraftBadge`, POSTing `appid`, `series=1`, `border_color` (foil flag), `levels=1` to `<profile>/ajaxcraftbadge/` and checking the response `EResult` is `OK`. Each successful craft grants the profile 100 XP.
+5. Reports `<botName> Crafted X/Y badge(s) successfully.` where `Y` is the capped count attempted.
 
 The badges page is parsed with `AngleSharp` (declared `IncludeAssets="compile"` so it is not bundled). The `BadgeCraftingHtmlParser` extracts appid from the craft button's `gamecards/<appid>` href and the current level from the badge description, marking foil badges (href ends in `border=1`) with a negative level.
 

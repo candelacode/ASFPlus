@@ -124,13 +124,20 @@ Send the `CRAFTBADGE` command (aliases: `CRAFTBADGES`, `CB`) to a bot to craft e
 CRAFTBADGE
 ```
 
+Optionally pass a number to craft at most that many badges (e.g. `CRAFTBADGE 2` crafts up to 2 craftable badges; if the bot has fewer, all available are crafted):
+
+```
+CRAFTBADGE 2
+```
+
 Requires **Master** access. Each successfully crafted badge grants the bot's Steam profile 100 XP, and crafting enough badges can level the profile up. Note that crafting consumes the badge's card drops.
 
 **Responses:**
-- `<botName> Crafted X/Y badge(s) successfully.` — reported after the crafts complete.
+- `<botName> Crafted X/Y badge(s) successfully.` — reported after the crafts complete (`Y` reflects the number attempted, which is the count given or the number of craftable badges).
 - `<botName> No craftable badges found.` — the bot has nothing craftable.
 - `<botName> Bot is not connected.` — the bot is not connected and logged on.
 - `<botName> Failed to fetch craftable badges (network error).` — the badges page could not be fetched.
+- `<botName> Invalid badge count.` — a count was given but it is not a positive number (e.g. `0`, `-1`, `abc`); no badges were crafted.
 
 ## Automatic updates
 

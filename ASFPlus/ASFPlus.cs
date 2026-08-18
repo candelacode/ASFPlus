@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Composition;
+using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -116,7 +117,11 @@ public sealed class ASFPlus : IASF, IBot, IBotConnection, IBotCommand2, IGitHubP
 			return null;
 		}
 
-		return await BadgeCraftingCommand.ResponseCraftBadge(bot).ConfigureAwait(false);
+		if (!TryParseBadgeCraftCount(args, out int? count)) {
+			return $"<{bot.BotName}> Invalid badge count.";
+		}
+
+		return await BadgeCraftingCommand.ResponseCraftBadge(bot, count).ConfigureAwait(false);
 	}
 
 	internal static bool IsBadgeCraftCommand(string command, EAccess access) {
@@ -126,6 +131,23 @@ public sealed class ASFPlus : IASF, IBot, IBotConnection, IBotCommand2, IGitHubP
 			"CRAFTBADGE" or "CRAFTBADGES" or "CB" when access >= EAccess.Master => true,
 			_ => false
 		};
+	}
+
+	internal static bool TryParseBadgeCraftCount(string[] args, out int? count) {
+		ArgumentNullException.ThrowIfNull(args);
+
+		count = null;
+
+		if (args.Length < 2) {
+			return true;
+		}
+
+		if (int.TryParse(args[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsed) && (parsed > 0)) {
+			count = parsed;
+			return true;
+		}
+
+		return false;
 	}
 
 	private static bool IsSendCsItemsEnabled(Bot bot) {

@@ -5,6 +5,9 @@ using Xunit;
 namespace ASFPlus.Tests;
 
 public sealed class BadgeCraftingCommandTests {
+	private static readonly string[] NoCountArgs = { "CB" };
+	private static readonly string[] ValidCountArgs = { "CB", "2" };
+
 	[Fact]
 	public void FormatCraftResult_ReportsSuccessAndTotal() {
 		string result = BadgeCraftingCommand.FormatCraftResult("bot1", 2, 5);
@@ -37,5 +40,55 @@ public sealed class BadgeCraftingCommandTests {
 	[InlineData("UNKNOWN", EAccess.Master, false)]
 	public void IsBadgeCraftCommand_ChecksCommandAndAccess(string command, EAccess access, bool expected) {
 		Assert.Equal(expected, ASFPlus.IsBadgeCraftCommand(command, access));
+	}
+
+	[Fact]
+	public void TryParseBadgeCraftCount_NoCount_PassesNull() {
+		Assert.True(ASFPlus.TryParseBadgeCraftCount(NoCountArgs, out int? count));
+		Assert.Null(count);
+	}
+
+	[Fact]
+	public void TryParseBadgeCraftCount_ValidCount_PassesParsedCount() {
+		Assert.True(ASFPlus.TryParseBadgeCraftCount(ValidCountArgs, out int? count));
+		Assert.Equal(2, count);
+	}
+
+	[Theory]
+	[InlineData("abc")]
+	[InlineData("0")]
+	[InlineData("-1")]
+	[InlineData("")]
+	public void TryParseBadgeCraftCount_InvalidCount_ReturnsFalse(string value) {
+		Assert.False(ASFPlus.TryParseBadgeCraftCount(new[] { "CB", value }, out int? count));
+		Assert.Null(count);
+	}
+
+	[Fact]
+	public void GetCappedCount_NoCount_ReturnsTotal() {
+		Assert.Equal(3, BadgeCraftingCommand.GetCappedCount(3, null));
+	}
+
+	[Fact]
+	public void GetCappedCount_CountBelowTotal_ReturnsCount() {
+		Assert.Equal(2, BadgeCraftingCommand.GetCappedCount(3, 2));
+	}
+
+	[Fact]
+	public void GetCappedCount_CountAboveTotal_CapsAtTotal() {
+		Assert.Equal(3, BadgeCraftingCommand.GetCappedCount(3, 10));
+	}
+
+	[Fact]
+	public void GetCappedCount_CountEqualsTotal_ReturnsTotal() {
+		Assert.Equal(3, BadgeCraftingCommand.GetCappedCount(3, 3));
+	}
+
+	[Fact]
+	public void CappedCount_UsedAsReportedTotal() {
+		int capped = BadgeCraftingCommand.GetCappedCount(3, 2);
+
+		Assert.Equal(2, capped);
+		Assert.Equal("<bot1> Crafted 1/2 badge(s) successfully.", BadgeCraftingCommand.FormatCraftResult("bot1", 1, capped));
 	}
 }
