@@ -19,16 +19,16 @@ The plugin's `Version` property SHALL return the assembly version, which MUST ma
 
 #### Scenario: Version is derived from assembly
 - **WHEN** ASF queries the plugin's `Version` property
-- **THEN** it returns `typeof(ASFPlusPlugin).Assembly.GetName().Version`
+- **THEN** it returns `typeof(ASFPlus).Assembly.GetName().Version`
 - **AND** the value matches the `<Version>` in `Directory.Build.props`
 
 ### Requirement: Release artifact is a zip file
-Each GitHub release SHALL include a `.zip` file named `ASFPlusPlugin.zip` containing the compiled plugin DLL in the root directory.
+Each GitHub release SHALL include a `.zip` file named `ASFPlus.zip` containing the compiled plugin DLL in the root directory.
 
 #### Scenario: Zip contains plugin DLL at root
 - **WHEN** a release is created via CI
-- **THEN** the release asset `ASFPlusPlugin.zip` is attached
-- **AND** the zip contains `ASFPlusPlugin.dll` in its root directory
+- **THEN** the release asset `ASFPlus.zip` is attached
+- **AND** the zip contains `ASFPlus.dll` in its root directory
 
 #### Scenario: No zip means no update
 - **WHEN** a release exists but has no zip asset
@@ -52,5 +52,5 @@ The DLL produced from a tagged commit SHALL present a `Version` matching the tag
 
 #### Scenario: Built from v1.0.1.0 tag
 - **WHEN** CI builds from tag `v1.0.1.0`
-- **THEN** `ASFPlusPlugin.dll` reports `Version` as `1.0.1.0`
+- **THEN** `ASFPlus.dll` reports `Version` as `1.0.1.0`
 - **AND** ASF can successfully update from a previous version

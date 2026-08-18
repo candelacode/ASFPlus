@@ -3,15 +3,29 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using ArchiSteamFarm.Steam.Data;
-using ASFPlus.Plugin;
+using ASFPlus;
 using Xunit;
 
-namespace ASFPlusPlugin.Tests;
+namespace ASFPlus.Tests;
 
-public sealed class ASFPlusPluginTests {
+public sealed class ASFPlusTests {
 	private const uint CSAppID = 730;
 	private const uint NonCSAppID = 753;
 	private const ulong CSContextID = 2;
+
+	[Fact]
+	public void PluginName_IsAsfPlus() {
+		var plugin = new ASFPlus();
+
+		Assert.Equal("ASFPlus", plugin.Name);
+	}
+
+	[Fact]
+	public void PluginRepositoryName_IsCandelacodeAsfPlus() {
+		var plugin = new ASFPlus();
+
+		Assert.Equal("candelacode/ASFPlus", plugin.RepositoryName);
+	}
 
 	[Fact]
 	public void AssetWithCSAppID_IsDetectedAsCSItem() {

@@ -1,0 +1,8 @@
+<Solution>
+	<Folder Name="/ASFPlus/">
+		<Project Path="ASFPlus/ASFPlus.csproj" />
+	</Folder>
+	<Folder Name="/ASFPlus.Tests/">
+		<Project Path="ASFPlus.Tests/ASFPlus.Tests.csproj" />
+	</Folder>
+</Solution>

@@ -36,4 +36,7 @@ jobs:
       run: dotnet --info
 
     - name: Build ${{ matrix.configuration }}
-      run: dotnet build -c "${{ matrix.configuration }}" -p:ContinuousIntegrationBuild=true -p:UseAppHost=false --nologo
+      run: dotnet build "ASFPlus.slnx" -c "${{ matrix.configuration }}" -p:ContinuousIntegrationBuild=true -p:UseAppHost=false --nologo
+
+    - name: Test
+      run: dotnet test "ASFPlus.slnx" -c "${{ matrix.configuration }}" --no-build --nologo

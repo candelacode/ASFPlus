@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Text.Json;
 
-namespace ASFPlus.Plugin;
+namespace ASFPlus;
 
 internal static class CSBotConfig {
 	internal static bool TryGetSendCsItems(IReadOnlyDictionary<string, JsonElement>? additionalProperties, out bool enabled, out bool explicitlySet) {

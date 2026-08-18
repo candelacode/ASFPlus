@@ -1,10 +1,10 @@
 using System;
 using Xunit;
-using Plugin = ASFPlus.Plugin.ASFPlusPlugin;
+using Plugin = ASFPlus.ASFPlus;
 
-namespace ASFPlusPlugin.Tests;
+namespace ASFPlus.Tests;
 
-public sealed class ASFPlusPluginUpdateTests {
+public sealed class ASFPlusUpdateTests {
 	[Fact]
 	public void ParseTagAsVersion_LowercaseVPrefix_StripsAndParses() {
 		Version version = Plugin.ParseTagAsVersion("v1.2.3.4");

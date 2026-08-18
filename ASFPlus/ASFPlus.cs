@@ -17,21 +17,21 @@ using ArchiSteamFarm.Web.GitHub.Data;
 using JetBrains.Annotations;
 using SteamKit2;
 
-namespace ASFPlus.Plugin;
+namespace ASFPlus;
 
 [Export(typeof(IPlugin))]
 [UsedImplicitly]
-public sealed class ASFPlusPlugin : IASF, IBot, IBotConnection, IGitHubPluginUpdates, IBotModules, IBotTradeOfferResults {
+public sealed class ASFPlus : IASF, IBot, IBotConnection, IGitHubPluginUpdates, IBotModules, IBotTradeOfferResults {
 	private static readonly ConcurrentDictionary<string, IReadOnlyDictionary<string, JsonElement>?> BotAdditionalProperties = new();
 	private static readonly ConcurrentDictionary<string, bool> BotStartupScanned = new();
 
 	[JsonInclude]
-	public string Name => nameof(ASFPlusPlugin);
+	public string Name => nameof(ASFPlus);
 
 	public string RepositoryName => "candelacode/ASFPlus";
 
 	[JsonInclude]
-	public Version Version => typeof(ASFPlusPlugin).Assembly.GetName().Version ?? throw new InvalidOperationException(nameof(Version));
+	public Version Version => typeof(ASFPlus).Assembly.GetName().Version ?? throw new InvalidOperationException(nameof(Version));
 
 	public Task OnASFInit(IReadOnlyDictionary<string, JsonElement>? additionalConfigProperties = null) {
 		ASF.ArchiLogger.LogGenericInfo($"{Name} initialized - bot management and CS item monitoring available.");

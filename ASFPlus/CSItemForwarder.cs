@@ -5,7 +5,7 @@ using ArchiSteamFarm.Steam;
 using ArchiSteamFarm.Steam.Data;
 using JetBrains.Annotations;
 
-namespace ASFPlus.Plugin;
+namespace ASFPlus;
 
 [UsedImplicitly]
 internal static class CSItemForwarder {

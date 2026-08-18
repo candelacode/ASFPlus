@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using ArchiSteamFarm.Steam.Data;
 
-namespace ASFPlus.Plugin;
+namespace ASFPlus;
 
 internal static class CSItemUtilities {
 	internal const uint CSAppID = 730;

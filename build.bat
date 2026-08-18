@@ -1,5 +1,5 @@
 @echo off
-set PLUGIN_NAME=ASFPlusPlugin
+set PLUGIN_NAME=ASFPlus
 
 rem download submodule
 if not exist ArchiSteamFarm\ArchiSteamFarm (git submodule update --init)

@@ -7,7 +7,7 @@ using ArchiSteamFarm.IPC.Controllers.Api;
 using ArchiSteamFarm.IPC.Responses;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ASFPlus.Plugin;
+namespace ASFPlus;
 
 [Route("Api/BotManager")]
 public sealed class BotManagerController : ArchiController {

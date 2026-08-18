@@ -9,7 +9,7 @@ using ArchiSteamFarm.Core;
 
 #pragma warning disable CA3003 // File path is validated via IsValidBotName
 
-namespace ASFPlus.Plugin;
+namespace ASFPlus;
 
 public sealed class BotManagementService {
 	private static readonly HashSet<string> IgnoredFiles = new(StringComparer.OrdinalIgnoreCase) {

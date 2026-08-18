@@ -1,30 +1,29 @@
 # Architecture
 
-Technical reference for ASFPlus.Plugin: per-file layout, the ASF plugin interfaces used, build/release mechanics, and contributor notes. The [README](README.md) is the operator-facing entry point.
+Technical reference for ASFPlus: per-file layout, the ASF plugin interfaces used, build/release mechanics, and contributor notes. The [README](README.md) is the operator-facing entry point.
 
 ## Project layout
 
 ```
-Candela.Plugin/
-├── ASFPlusPlugin/                  # Plugin source
-│   ├── ASFPlusPlugin.cs            # Entry point - ASF lifecycle + CS monitoring + updates
-│   ├── CSBotConfig.cs              # SendCSItems config parser (pure, no Bot dependency)
-│   ├── CSItemUtilities.cs          # CS item filtering, master-account evaluation
-│   ├── CSItemForwarder.cs          # Startup scan + trade-offer forwarding
-│   ├── BotManagementService.cs     # Bot enable/disable/status logic over the config directory
-│   ├── BotManagerController.cs     # REST API controller under /Api/BotManager
-│   ├── ASFPlusPlugin.csproj
-│   └── Properties/
-├── ASFPlusPlugin.Tests/            # xUnit unit tests
-├── ArchiSteamFarm/                 # ASF source (git submodule)
-├── Directory.Build.props           # Version + signing settings
+ASFPlus/
+├── ASFPlus/                    # Plugin source
+│   ├── ASFPlus.cs              # Entry point - ASF lifecycle + CS monitoring + updates
+│   ├── CSBotConfig.cs          # SendCSItems config parser (pure, no Bot dependency)
+│   ├── CSItemUtilities.cs      # CS item filtering, master-account evaluation
+│   ├── CSItemForwarder.cs      # Startup scan + trade-offer forwarding
+│   ├── BotManagementService.cs # Bot enable/disable/status logic over the config directory
+│   ├── BotManagerController.cs # REST API controller under /Api/BotManager
+│   └── ASFPlus.csproj
+├── ASFPlus.Tests/              # xUnit unit tests
+├── ArchiSteamFarm/             # ASF source (git submodule)
+├── Directory.Build.props       # Version + signing settings
 ├── Directory.Packages.props
-└── ASFPlusPlugin.slnx
+└── ASFPlus.slnx
 ```
 
 ### Module boundaries
 
-- `ASFPlusPlugin` (entry point) — only ASF interface implementations and per-bot state. All CS item logic is delegated; bot-management logic lives in the service/controller.
+- `ASFPlus` (entry point) — only ASF interface implementations and per-bot state. All CS item logic is delegated; bot-management logic lives in the service/controller.
 - `CSBotConfig` — pure parser, no `Bot` dependency, no logging. Returns the parsed value, validity, and whether the user explicitly set the key.
 - `CSItemUtilities` — pure helpers: `FilterCsItems`, `EvaluateMasterForForwarding`, the `CSAppID` / `CSContextID` constants.
 - `CSItemForwarder` — depends on `Bot`; owns the `ForwardCsItemsToMaster` and `PerformStartupScan` methods.
@@ -167,7 +166,7 @@ To cut a new release:
    git tag v1.0.1.0
    git push origin v1.0.1.0
    ```
-4. The `.github/workflows/publish.yml` `release` job runs automatically. It builds the plugin on `ubuntu-latest`, `macos-latest`, and `windows-latest`, generates `SHA512SUMS`, and publishes a non-prerelease GitHub release with `ASFPlusPlugin.zip` (plus per-OS zips) attached.
+4. The `.github/workflows/publish.yml` `release` job runs automatically. It builds the plugin on `ubuntu-latest`, `macos-latest`, and `windows-latest`, generates `SHA512SUMS`, and publishes a non-prerelease GitHub release with `ASFPlus.zip` (plus per-OS zips) attached.
 
 The tag body (the part after `v`) MUST match `<Version>` exactly. If they differ, the build still succeeds but the DLL's version will not match the tag and ASF will not auto-update users.
 

@@ -1,9 +1,9 @@
 using System;
 using System.Threading.Tasks;
-using ASFPlus.Plugin;
+using ASFPlus;
 using Xunit;
 
-namespace ASFPlusPlugin.Tests;
+namespace ASFPlus.Tests;
 
 public class BotManagementServiceTests {
 	[Fact]
@@ -42,5 +42,19 @@ public class BotManagementServiceTests {
 		var result = await service.GetAllBotsStatusAsync();
 
 		Assert.NotNull(result);
+	}
+
+	[Fact]
+	public async Task IsBotEnabledAsync_NullBotName_ThrowsArgumentException() {
+		var service = new BotManagementService();
+
+		await Assert.ThrowsAsync<ArgumentException>(() => service.IsBotEnabledAsync(null!));
+	}
+
+	[Fact]
+	public async Task IsBotEnabledAsync_EmptyBotName_ThrowsArgumentException() {
+		var service = new BotManagementService();
+
+		await Assert.ThrowsAsync<ArgumentException>(() => service.IsBotEnabledAsync(string.Empty));
 	}
 }

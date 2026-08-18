@@ -1,6 +1,6 @@
-# ASFPlus.Plugin
+# ASFPlus
 
-A plugin for [ArchiSteamFarm](https://github.com/JustArchiNET/ArchiSteamFarm) that combines bot management with CS item inventory forwarding. It merges the former `BotManager.Plugin` and `CSInventory.Plugin` into a single ASF plugin, **ASFPlusPlugin**.
+A plugin for [ArchiSteamFarm](https://github.com/JustArchiNET/ArchiSteamFarm) that combines bot management with CS item inventory forwarding. It merges the former `BotManager.Plugin` and `CSInventory.Plugin` into a single ASF plugin, **ASFPlus**.
 
 ## Features
 
@@ -14,7 +14,7 @@ A plugin for [ArchiSteamFarm](https://github.com/JustArchiNET/ArchiSteamFarm) th
 ## Installation
 
 1. Download the latest release from [Releases](https://github.com/candelacode/ASFPlus/releases)
-2. Extract the contents to ASF's `plugins/ASFPlusPlugin/` directory
+2. Extract the contents to ASF's `plugins/ASFPlus/` directory
 3. Restart ASF
 
 ## Bot management API
@@ -123,14 +123,14 @@ To allow ASF to auto-update this plugin, add it to your ASF global config (`glob
 {
   "PluginsUpdateMode": 3,
   "PluginsUpdateList": {
-    "ASFPlusPlugin": true
+    "ASFPlus": true
   }
 }
 ```
 
-When a new `vX.Y.Z.W` release is published, ASF downloads `ASFPlusPlugin.zip` from the latest release, replaces the binaries in `plugins/ASFPlusPlugin/`, and restarts.
+When a new `vX.Y.Z.W` release is published, ASF downloads `ASFPlus.zip` from the latest release, replaces the binaries in `plugins/ASFPlus/`, and restarts.
 
-> **Upgrading from BotManager.Plugin or CSInventory.Plugin?** Update the `PluginsUpdateList` key from the old plugin names to `ASFPlusPlugin`, and reinstall as `plugins/ASFPlusPlugin/`. The `/Api/BotManager` endpoints and `SendCSItems` config behave exactly as before.
+> **Upgrading from BotManager.Plugin or CSInventory.Plugin?** Update the `PluginsUpdateList` key from the old plugin names to `ASFPlus`, and reinstall as `plugins/ASFPlus/`. The `/Api/BotManager` endpoints and `SendCSItems` config behave exactly as before.
 
 ## Building
 
@@ -138,31 +138,31 @@ Requires the .NET 10.0 SDK and Git.
 
 ```bash
 git clone --recursive https://github.com/candelacode/ASFPlus.git
-cd Candela.Plugin
+cd ASFPlus
 dotnet build -c Release
 # or
 build.bat
 ```
 
-The compiled plugin is at `ASFPlusPlugin/bin/Release/net10.0/ASFPlusPlugin.dll`.
+The compiled plugin is at `ASFPlus/bin/Release/net10.0/ASFPlus.dll`.
 
 ## Project layout
 
 ```
-Candela.Plugin/
-├── ASFPlusPlugin/              # Plugin source
-│   ├── ASFPlusPlugin.cs        # Entry point - ASF lifecycle + monitoring + updates
+ASFPlus/
+├── ASFPlus/                    # Plugin source
+│   ├── ASFPlus.cs              # Entry point - ASF lifecycle + monitoring + updates
 │   ├── CSBotConfig.cs          # SendCSItems config parser (pure)
 │   ├── CSItemUtilities.cs      # CS item filtering, master-account evaluation
 │   ├── CSItemForwarder.cs      # Startup scan + trade-offer forwarding
 │   ├── BotManagementService.cs # Bot enable/disable/status logic
 │   ├── BotManagerController.cs # REST API controller
-│   └── ASFPlusPlugin.csproj
-├── ASFPlusPlugin.Tests/        # xUnit unit tests
+│   └── ASFPlus.csproj
+├── ASFPlus.Tests/              # xUnit unit tests
 ├── ArchiSteamFarm/             # ASF source (git submodule)
 ├── Directory.Build.props       # Version + signing settings
 ├── Directory.Packages.props
-└── ASFPlusPlugin.slnx
+└── ASFPlus.slnx
 ```
 
 For the per-file layout, plugin interface details, the release workflow, and contributor notes, see [architecture.md](architecture.md).

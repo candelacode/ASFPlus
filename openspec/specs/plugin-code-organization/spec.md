@@ -7,7 +7,7 @@ Defines the internal code structure and module boundaries of the merged plugin, 
 ## Requirements
 
 ### Requirement: Plugin entry point contains only ASF lifecycle callbacks
-The plugin's main class (`ASFPlusPlugin`) SHALL contain only ASF interface implementations and per-bot state management. All CS item logic (filtering, config parsing, forwarding, startup scanning) SHALL be delegated to dedicated internal modules.
+The plugin's main class (`ASFPlus`) SHALL contain only ASF interface implementations and per-bot state management. All CS item logic (filtering, config parsing, forwarding, startup scanning) SHALL be delegated to dedicated internal modules.
 
 #### Scenario: Entry point delegates filtering to utilities
 - **WHEN** `OnBotTradeOfferResults` receives trade results
