@@ -197,7 +197,6 @@ jobs:
     - name: Create GitHub release
       uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd # v1.21.0
       with:
-        allowUpdates: true
         artifactErrorsFailBuild: true
         artifacts: "out/*"
         bodyFile: .github/RELEASE_TEMPLATE.md
@@ -206,4 +205,3 @@ jobs:
         name: ${{ needs.publish.outputs.PLUGIN_NAME }} ${{ github.ref_name }}
         prerelease: false
         token: ${{ secrets.GITHUB_TOKEN }}
-        updateOnlyUnreleased: true
