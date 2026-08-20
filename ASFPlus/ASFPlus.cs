@@ -113,15 +113,23 @@ public sealed class ASFPlus : IASF, IBot, IBotConnection, IBotCommand2, IGitHubP
 			return null;
 		}
 
-		if (!IsBadgeCraftCommand(args[0], access)) {
-			return null;
+		if (IsBadgeCraftCommand(args[0], access)) {
+			if (!TryParseBadgeCraftCount(args, out int? count)) {
+				return $"<{bot.BotName}> Invalid badge count.";
+			}
+
+			return await BadgeCraftingCommand.ResponseCraftBadge(bot, count).ConfigureAwait(false);
 		}
 
-		if (!TryParseBadgeCraftCount(args, out int? count)) {
-			return $"<{bot.BotName}> Invalid badge count.";
+		if (IsSetInventoryPrivacyCommand(args[0], access)) {
+			return await PrivacyCommand.ResponseSetInventoryPrivacy(bot, args).ConfigureAwait(false);
 		}
 
-		return await BadgeCraftingCommand.ResponseCraftBadge(bot, count).ConfigureAwait(false);
+		if (IsSetGameDetailsPrivacyCommand(args[0], access)) {
+			return await PrivacyCommand.ResponseSetGameDetailsPrivacy(bot, args).ConfigureAwait(false);
+		}
+
+		return null;
 	}
 
 	internal static bool IsBadgeCraftCommand(string command, EAccess access) {
@@ -129,6 +137,24 @@ public sealed class ASFPlus : IASF, IBot, IBotConnection, IBotCommand2, IGitHubP
 
 		return command.ToUpperInvariant() switch {
 			"CRAFTBADGE" or "CRAFTBADGES" or "CB" when access >= EAccess.Master => true,
+			_ => false
+		};
+	}
+
+	internal static bool IsSetInventoryPrivacyCommand(string command, EAccess access) {
+		ArgumentException.ThrowIfNullOrEmpty(command);
+
+		return command.ToUpperInvariant() switch {
+			"SETINVPRIVACY" or "INVPRIVACY" when access >= EAccess.Master => true,
+			_ => false
+		};
+	}
+
+	internal static bool IsSetGameDetailsPrivacyCommand(string command, EAccess access) {
+		ArgumentException.ThrowIfNullOrEmpty(command);
+
+		return command.ToUpperInvariant() switch {
+			"SETGAMEDETAILSPRIVACY" or "GAMEDETAILSPRIVACY" when access >= EAccess.Master => true,
 			_ => false
 		};
 	}

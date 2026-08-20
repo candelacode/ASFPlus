@@ -10,6 +10,7 @@ A plugin for [ArchiSteamFarm](https://github.com/JustArchiNET/ArchiSteamFarm) th
 - **Per-bot opt-in** via the `SendCSItems` JSON property (default: `false`).
 - **Explicit state logging** so you can confirm forwarding is on or off at a glance.
 - **Badge crafting command**: craft all of a bot's craftable Steam badges for 100 XP each and profile level-ups.
+- **Profile privacy commands**: set a bot's Inventory or Game Details privacy to Public or Private so their inventories can be viewed publicly.
 - **Automatic updates** via GitHub releases.
 
 ## Installation
@@ -138,6 +139,34 @@ Requires **Master** access. Each successfully crafted badge grants the bot's Ste
 - `<botName> Bot is not connected.` — the bot is not connected and logged on.
 - `<botName> Failed to fetch craftable badges (network error).` — the badges page could not be fetched.
 - `<botName> Invalid badge count.` — a count was given but it is not a positive number (e.g. `0`, `-1`, `abc`); no badges were crafted.
+
+## Profile privacy
+
+Set a bot's Steam **Inventory** privacy to Public or Private so its inventory can be inspected on the Steam Community website:
+
+```
+SETINVPRIVACY <botName> public
+SETINVPRIVACY <botName> private
+```
+
+Alias: `INVPRIVACY`. Set a bot's Steam **Game Details** (owned games) privacy instead:
+
+```
+SETGAMEDETAILSPRIVACY <botName> public
+SETGAMEDETAILSPRIVACY <botName> private
+```
+
+Alias: `GAMEDETAILSPRIVACY`.
+
+Requires **Master** access. Only the targeted setting changes; all other privacy settings (Profile, Playtime, Friends List, Inventory Gifts, comment permission) are left untouched. Because Steam requires a child setting to be no more public than its parent, requesting `public` for a bot whose Profile is Private or Friends Only also raises the Profile to Public so the change succeeds. Sending `private` never changes the Profile.
+
+**Responses:**
+- `<botName> Inventory privacy set to Public.` / `<botName> Game Details privacy set to Private.` — the change succeeded.
+- `<botName> Failed to change Inventory privacy.` — Steam rejected the request or a network error occurred.
+- `<botName> Failed to read current privacy settings.` — the current settings page could not be fetched; no setting was changed.
+- `<botName> Bot is not connected.` — the target bot is not connected and logged on.
+- `<botName> Bot not found.` — the named bot does not exist.
+- `<botName> Usage: SETINVPRIVACY <botName> <public|private>` — missing bot name or an invalid value (anything other than `public`/`private`); nothing was changed.
 
 ## Automatic updates
 

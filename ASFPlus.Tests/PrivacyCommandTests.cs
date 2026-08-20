@@ -1,0 +1,203 @@
+using ASFPlus;
+using ArchiSteamFarm.Steam;
+using SteamKit2;
+using Xunit;
+
+namespace ASFPlus.Tests;
+
+public sealed class PrivacyCommandTests {
+	[Theory]
+	[InlineData("SETINVPRIVACY", EAccess.Master, true)]
+	[InlineData("INVPRIVACY", EAccess.Master, true)]
+	[InlineData("setinvprivacy", EAccess.Master, true)]
+	[InlineData("SETINVPRIVACY", EAccess.Operator, false)]
+	[InlineData("SETINVPRIVACY", EAccess.FamilySharing, false)]
+	[InlineData("SETINVPRIVACY", EAccess.None, false)]
+	[InlineData("UNKNOWN", EAccess.Master, false)]
+	public void IsSetInventoryPrivacyCommand_ChecksCommandAndAccess(string command, EAccess access, bool expected) {
+		Assert.Equal(expected, ASFPlus.IsSetInventoryPrivacyCommand(command, access));
+	}
+
+	[Theory]
+	[InlineData("SETGAMEDETAILSPRIVACY", EAccess.Master, true)]
+	[InlineData("GAMEDETAILSPRIVACY", EAccess.Master, true)]
+	[InlineData("setgamedetailsprivacy", EAccess.Master, true)]
+	[InlineData("SETGAMEDETAILSPRIVACY", EAccess.Operator, false)]
+	[InlineData("SETGAMEDETAILSPRIVACY", EAccess.FamilySharing, false)]
+	[InlineData("SETGAMEDETAILSPRIVACY", EAccess.None, false)]
+	[InlineData("UNKNOWN", EAccess.Master, false)]
+	public void IsSetGameDetailsPrivacyCommand_ChecksCommandAndAccess(string command, EAccess access, bool expected) {
+		Assert.Equal(expected, ASFPlus.IsSetGameDetailsPrivacyCommand(command, access));
+	}
+
+	[Theory]
+	[InlineData("public", ECommunityPrivacy.Public)]
+	[InlineData("Public", ECommunityPrivacy.Public)]
+	[InlineData("PUBLIC", ECommunityPrivacy.Public)]
+	[InlineData("private", ECommunityPrivacy.Private)]
+	[InlineData("Private", ECommunityPrivacy.Private)]
+	[InlineData("PRIVATE", ECommunityPrivacy.Private)]
+	public void TryParsePrivacyValue_ValidValues_ReturnsPrivacy(string value, ECommunityPrivacy expected) {
+		Assert.True(PrivacyCommand.TryParsePrivacyValue(value, out ECommunityPrivacy privacy));
+		Assert.Equal(expected, privacy);
+	}
+
+	[Theory]
+	[InlineData("friends")]
+	[InlineData("")]
+	[InlineData("  ")]
+	public void TryParsePrivacyValue_InvalidValues_ReturnsFalse(string value) {
+		Assert.False(PrivacyCommand.TryParsePrivacyValue(value, out _));
+	}
+
+	[Fact]
+	public void TryParsePrivacyArgs_ValidArgs_ReturnsBotNameAndValue() {
+		string[] args = { "SETINVPRIVACY", "bot1", "public" };
+
+		Assert.True(PrivacyCommand.TryParsePrivacyArgs(args, out string? botName, out ECommunityPrivacy? value));
+		Assert.Equal("bot1", botName);
+		Assert.Equal(ECommunityPrivacy.Public, value);
+	}
+
+	[Fact]
+	public void TryParsePrivacyArgs_CaseInsensitiveValue_ReturnsParsedValue() {
+		string[] args = { "SETGAMEDETAILSPRIVACY", "bot1", "PRIVATE" };
+
+		Assert.True(PrivacyCommand.TryParsePrivacyArgs(args, out string? botName, out ECommunityPrivacy? value));
+		Assert.Equal("bot1", botName);
+		Assert.Equal(ECommunityPrivacy.Private, value);
+	}
+
+	[Fact]
+	public void TryParsePrivacyArgs_MissingBotName_ReturnsFalse() {
+		string[] args = { "SETINVPRIVACY", "public" };
+
+		Assert.False(PrivacyCommand.TryParsePrivacyArgs(args, out _, out _));
+	}
+
+	[Fact]
+	public void TryParsePrivacyArgs_MissingValue_ReturnsFalse() {
+		string[] args = { "SETINVPRIVACY", "bot1" };
+
+		Assert.False(PrivacyCommand.TryParsePrivacyArgs(args, out _, out _));
+	}
+
+	[Fact]
+	public void TryParsePrivacyArgs_InvalidValue_ReturnsFalse() {
+		string[] args = { "SETINVPRIVACY", "bot1", "friends" };
+
+		Assert.False(PrivacyCommand.TryParsePrivacyArgs(args, out _, out _));
+	}
+
+	[Fact]
+	public void TryParsePrivacyArgs_EmptyBotName_ReturnsFalse() {
+		string[] args = { "SETINVPRIVACY", "", "public" };
+
+		Assert.False(PrivacyCommand.TryParsePrivacyArgs(args, out _, out _));
+	}
+
+	[Fact]
+	public void ApplyRequestedValue_InventoryPublicWhileProfilePrivate_RaisesProfileToPublic() {
+		var settings = new PrivacySettings {
+			Profile = ECommunityPrivacy.Private,
+			OwnedGames = ECommunityPrivacy.Private,
+			Playtime = ECommunityPrivacy.Private,
+			FriendsList = ECommunityPrivacy.Private,
+			Inventory = ECommunityPrivacy.Private,
+			InventoryGifts = ECommunityPrivacy.Private
+		};
+
+		PrivacyCommand.ApplyRequestedValue(settings, PrivacySetting.Inventory, ECommunityPrivacy.Public);
+
+		Assert.Equal(ECommunityPrivacy.Public, settings.Profile);
+		Assert.Equal(ECommunityPrivacy.Public, settings.Inventory);
+		Assert.Equal(ECommunityPrivacy.Private, settings.OwnedGames);
+		Assert.Equal(ECommunityPrivacy.Private, settings.Playtime);
+		Assert.Equal(ECommunityPrivacy.Private, settings.FriendsList);
+		Assert.Equal(ECommunityPrivacy.Private, settings.InventoryGifts);
+	}
+
+	[Fact]
+	public void ApplyRequestedValue_GameDetailsPrivateWhileProfilePublic_LeavesProfileUnchanged() {
+		var settings = new PrivacySettings {
+			Profile = ECommunityPrivacy.Public,
+			OwnedGames = ECommunityPrivacy.Public,
+			Playtime = ECommunityPrivacy.Public,
+			FriendsList = ECommunityPrivacy.Public,
+			Inventory = ECommunityPrivacy.Public,
+			InventoryGifts = ECommunityPrivacy.Public
+		};
+
+		PrivacyCommand.ApplyRequestedValue(settings, PrivacySetting.GameDetails, ECommunityPrivacy.Private);
+
+		Assert.Equal(ECommunityPrivacy.Public, settings.Profile);
+		Assert.Equal(ECommunityPrivacy.Private, settings.OwnedGames);
+		Assert.Equal(ECommunityPrivacy.Public, settings.Inventory);
+	}
+
+	[Fact]
+	public void ApplyRequestedValue_InventoryPublicWhileProfileFriendsOnly_RaisesProfileToPublic() {
+		var settings = new PrivacySettings {
+			Profile = ECommunityPrivacy.FriendsOnly,
+			OwnedGames = ECommunityPrivacy.Private,
+			Playtime = ECommunityPrivacy.Private,
+			FriendsList = ECommunityPrivacy.Private,
+			Inventory = ECommunityPrivacy.Private,
+			InventoryGifts = ECommunityPrivacy.Private
+		};
+
+		PrivacyCommand.ApplyRequestedValue(settings, PrivacySetting.Inventory, ECommunityPrivacy.Public);
+
+		Assert.Equal(ECommunityPrivacy.Public, settings.Profile);
+		Assert.Equal(ECommunityPrivacy.Public, settings.Inventory);
+	}
+
+	[Fact]
+	public void FormatUsage_ReturnsCommandSpecificUsage() {
+		string result = PrivacyCommand.FormatUsage("bot1", PrivacySetting.Inventory);
+
+		Assert.Equal("<bot1> Usage: SETINVPRIVACY <botName> <public|private>", result);
+	}
+
+	[Fact]
+	public void FormatSuccess_InventoryPublic() {
+		string result = PrivacyCommand.FormatSuccess("bot1", PrivacySetting.Inventory, ECommunityPrivacy.Public);
+
+		Assert.Equal("<bot1> Inventory privacy set to Public.", result);
+	}
+
+	[Fact]
+	public void FormatSuccess_GameDetailsPrivate() {
+		string result = PrivacyCommand.FormatSuccess("bot1", PrivacySetting.GameDetails, ECommunityPrivacy.Private);
+
+		Assert.Equal("<bot1> Game Details privacy set to Private.", result);
+	}
+
+	[Fact]
+	public void FormatChangeFailed_ReportsFailure() {
+		string result = PrivacyCommand.FormatChangeFailed("bot1", PrivacySetting.Inventory);
+
+		Assert.Equal("<bot1> Failed to change Inventory privacy.", result);
+	}
+
+	[Fact]
+	public void FormatReadFailed_ReportsReadFailure() {
+		string result = PrivacyCommand.FormatReadFailed("bot1");
+
+		Assert.Equal("<bot1> Failed to read current privacy settings.", result);
+	}
+
+	[Fact]
+	public void FormatNotConnected_ReportsBotNotConnected() {
+		string result = PrivacyCommand.FormatNotConnected("bot1");
+
+		Assert.Equal("<bot1> Bot is not connected.", result);
+	}
+
+	[Fact]
+	public void FormatBotNotFound_ReportsBotNotFound() {
+		string result = PrivacyCommand.FormatBotNotFound("bot1");
+
+		Assert.Equal("<bot1> Bot not found.", result);
+	}
+}

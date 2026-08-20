@@ -13,6 +13,9 @@ ASFPlus/
 │   ├── CSItemForwarder.cs      # Startup scan + trade-offer forwarding
 │   ├── BotManagementService.cs # Bot enable/disable/status logic over the config directory
 │   ├── BotManagerController.cs # REST API controller under /Api/BotManager
+│   ├── PrivacyCommand.cs       # SETINVPRIVACY / SETGAMEDETAILSPRIVACY entry, parsing, payload, formatting
+│   ├── PrivacyWebRequest.cs    # Steam Community HTTP for reading/changing privacy settings
+│   ├── PrivacyHtmlParser.cs    # Pure parser of the privacy settings page
 │   └── ASFPlus.csproj
 ├── ASFPlus.Tests/              # xUnit unit tests
 ├── ArchiSteamFarm/             # ASF source (git submodule)
@@ -32,6 +35,9 @@ ASFPlus/
 - `BadgeCraftingCommand` — command entry; checks the bot is connected, fetches craftable badges, caps crafts to the optional count (or all when none given), crafts each serially, and formats the success/total result.
 - `BadgeCraftingWebRequest` — Steam Community HTTP: fetches the craftable-badges page (`UrlGetToHtmlDocumentWithSession`) and crafts a badge via the `ajaxcraftbadge` POST (`UrlPostToJsonObjectWithSession`), returning success when the response `EResult` is `OK`.
 - `BadgeCraftingHtmlParser` — pure parser of the badges page into `Dictionary<int, int>` (appid → level, negative for foil).
+- `PrivacyCommand` — command entry for `SETINVPRIVACY`/`INVPRIVACY` and `SETGAMEDETAILSPRIVACY`/`GAMEDETAILSPRIVACY`; parses the target bot + value, applies the requested value to the privacy payload (auto-raising Profile when a child setting would be more public), and formats all responses. Also hosts the `PrivacySettings` DTO (six `Privacy*` properties + `CommentPermission`) and the `PrivacySetting` enum.
+- `PrivacyWebRequest` — Steam Community HTTP: GETs `<profile>/edit/settings` (`UrlGetToHtmlDocumentWithSession`) to read current values and POSTs `<profile>/ajaxsetprivacy` (`UrlPostToJsonObjectWithSession`) with `eCommentPermission` + a `Privacy` JSON of the six settings, returning success when the response `EResult` is `OK`.
+- `PrivacyHtmlParser` — pure parser of the privacy settings page into `PrivacySettings`; returns `null` when any required field is missing or unparseable (fail-closed, so a layout change can never cause an unintended overwrite).
 
 ## How it works (technical)
 
@@ -39,7 +45,7 @@ The plugin implements several ASF plugin interfaces and consults the per-bot `Se
 
 ### Command surface — `OnBotCommand`
 
-The plugin implements `IBotCommand2` so it can respond to commands sent to a bot via Steam chat or IPC. `OnBotCommand` dispatches the `CRAFTBADGE`/`CRAFTBADGES`/`CB` command (at Master access) to `BadgeCraftingCommand.ResponseCraftBadge`, first parsing an optional count argument (`args[1]`) with `TryParseBadgeCraftCount` — a non-positive or non-numeric count yields an "Invalid badge count." response without crafting; unrecognized commands return `null` so ASF or other plugins can handle them.
+The plugin implements `IBotCommand2` so it can respond to commands sent to a bot via Steam chat or IPC. `OnBotCommand` dispatches the `CRAFTBADGE`/`CRAFTBADGES`/`CB` command (at Master access) to `BadgeCraftingCommand.ResponseCraftBadge`, first parsing an optional count argument (`args[1]`) with `TryParseBadgeCraftCount` — a non-positive or non-numeric count yields an "Invalid badge count." response without crafting; it then dispatches the privacy commands via `IsSetInventoryPrivacyCommand`/`IsSetGameDetailsPrivacyCommand` (case-insensitive verbs, Master access) to `PrivacyCommand.ResponseSetInventoryPrivacy`/`ResponseSetGameDetailsPrivacy`; unrecognized commands return `null` so ASF or other plugins can handle them.
 
 ### Startup scan — `OnBotLoggedOn`
 
@@ -84,6 +90,17 @@ The controller (`/Api/BotManager/Enable`, `/Disable`, `/IsEnabled/{botName}`, `/
 5. Reports `<botName> Crafted X/Y badge(s) successfully.` where `Y` is the capped count attempted.
 
 The badges page is parsed with `AngleSharp` (declared `IncludeAssets="compile"` so it is not bundled). The `BadgeCraftingHtmlParser` extracts appid from the craft button's `gamecards/<appid>` href and the current level from the badge description, marking foil badges (href ends in `border=1`) with a negative level.
+
+### Profile privacy — `SETINVPRIVACY` / `SETGAMEDETAILSPRIVACY`
+
+ASF's own `ArchiWebHandler.ChangePrivacySettings` / `UserPrivacy` are `internal`, so the plugin mirrors the HTTP flow using public `ArchiWebHandler` helpers already used for badge crafting. `ResponseSetPrivacyForBot` runs per targeted bot on the `SETINVPRIVACY`/`INVPRIVACY` and `SETGAMEDETAILSPRIVACY`/`GAMEDETAILSPRIVACY` commands (Master access, `<botName> <public|private>` arguments):
+
+1. Returns "Bot is not connected." if the bot is not connected and logged on.
+2. Reads the current settings via `PrivacyWebRequest.FetchCurrentSettings`, which GETs `<profile>/edit/settings` with `UrlGetToHtmlDocumentWithSession` and parses it with `PrivacyHtmlParser` (six `select[name="Privacy*"]` + `select[name="eCommentPermission"]`, falling back to checked radio inputs). A null parse yields a "Failed to read current privacy settings." response — **no POST is issued**, so nothing is changed on a read failure.
+3. Builds the patch from the read values, then `PrivacyCommand.ApplyRequestedValue` sets only the targeted setting (`Inventory` or `OwnedGames`). Because Steam requires a child setting to be no more public than its parent, it also raises `Profile` to the requested value when the requested value is more public than the current Profile (requesting `private` never changes Profile). All other settings — Playtime, Friends List, Inventory Gifts, and comment permission — are preserved verbatim.
+4. Sends the change via `PrivacyWebRequest.ChangePrivacySettings`, POSTing `eCommentPermission` and a `Privacy` JSON (`JsonSerializer.Serialize` of the six settings) to `<profile>/ajaxsetprivacy` with `UrlPostToJsonObjectWithSession`, and reports success when the response `EResult` is `OK`. The response DTO is ASF's public `ResultResponse` (`success` property).
+
+Target resolution uses `Bot.GetBots(args[1])`, so ASF's usual bot-name syntax (names, `@ALL`, `@FARMING`, etc.) works and multiple bots are handled in parallel via `Utilities.InParallel`. The `ECommunityPrivacy` ordering (`Private(1) < FriendsOnly(2) < Public(3)`) is what makes the "more public" comparison a simple `<` check.
 
 ## Plugin development (ASF primer)
 
