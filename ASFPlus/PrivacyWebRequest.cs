@@ -23,9 +23,26 @@ internal static class PrivacyWebRequest {
 		}
 
 		var request = new Uri(SteamCommunityURL, $"{profileLink}/edit/settings");
-		HtmlDocumentResponse? response = await bot.ArchiWebHandler.UrlGetToHtmlDocumentWithSession(request).ConfigureAwait(false);
+		using HtmlDocumentResponse? response = await bot.ArchiWebHandler.UrlGetToHtmlDocumentWithSession(request).ConfigureAwait(false);
 
-		return PrivacyHtmlParser.ParsePrivacySettings(response?.Content);
+		if (response?.Content == null) {
+			bot.ArchiLogger.LogGenericWarning($"{bot.BotName}: Privacy settings request returned no HTML response.");
+
+			return null;
+		}
+
+		PrivacySettings? settings = PrivacyHtmlParser.ParsePrivacySettings(response.Content);
+
+		if (settings != null) {
+			return settings;
+		}
+
+		var config = response.Content.QuerySelector("#profile_edit_config");
+		string reason = config == null ? "missing #profile_edit_config" : string.IsNullOrEmpty(config.GetAttribute("data-profile-edit")) ? "missing data-profile-edit" : "invalid privacy data";
+
+		bot.ArchiLogger.LogGenericWarning($"{bot.BotName}: Privacy settings response could not be parsed ({reason}, HTTP {(int) response.StatusCode}).");
+
+		return null;
 	}
 
 	internal static async Task<bool> ChangePrivacySettings(Bot bot, PrivacySettings settings) {

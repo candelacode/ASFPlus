@@ -20,7 +20,7 @@ public sealed class PrivacyHtmlParserTests {
 			<select name="PrivacyFriendsList"><option value="1">Private</option><option value="2" selected>Friends Only</option><option value="3">Public</option></select>
 			<select name="PrivacyInventory"><option value="1">Private</option><option value="2">Friends Only</option><option value="3" selected>Public</option></select>
 			<select name="PrivacyInventoryGifts"><option value="1" selected>Private</option><option value="2">Friends Only</option><option value="3">Public</option></select>
-			<select name="eCommentPermission"><option value="1">Private</option><option value="2">Friends Only</option><option value="3">Anyone</option><option value="5" selected>Self Only</option></select>
+			<select name="eCommentPermission"><option value="0">Friends Only</option><option value="1">Anyone</option><option value="2" selected>Self Only</option></select>
 		</body></html>
 		""";
 
@@ -35,7 +35,53 @@ public sealed class PrivacyHtmlParserTests {
 		Assert.Equal(ECommunityPrivacy.FriendsOnly, result.FriendsList);
 		Assert.Equal(ECommunityPrivacy.Public, result.Inventory);
 		Assert.Equal(ECommunityPrivacy.Private, result.InventoryGifts);
-		Assert.Equal(5, result.CommentPermission);
+		Assert.Equal(2, result.CommentPermission);
+	}
+
+	[Fact]
+	public void Parse_ProfileEditConfigJson_ReturnsAllValues() {
+		const string html = """
+			<html><body>
+				<div id="profile_edit_config" data-profile-edit='{"Privacy":{"PrivacySettings":{"PrivacyProfile":1,"PrivacyOwnedGames":3,"PrivacyPlaytime":1,"PrivacyFriendsList":2,"PrivacyInventory":3,"PrivacyInventoryGifts":1},"eCommentPermission":2}}'></div>
+			</body></html>
+			""";
+
+		var result = PrivacyHtmlParser.ParsePrivacySettings(Parse(html));
+
+		Assert.NotNull(result);
+		Assert.Equal(ECommunityPrivacy.Private, result.Profile);
+		Assert.Equal(ECommunityPrivacy.Public, result.OwnedGames);
+		Assert.Equal(ECommunityPrivacy.Private, result.Playtime);
+		Assert.Equal(ECommunityPrivacy.FriendsOnly, result.FriendsList);
+		Assert.Equal(ECommunityPrivacy.Public, result.Inventory);
+		Assert.Equal(ECommunityPrivacy.Private, result.InventoryGifts);
+		Assert.Equal(2, result.CommentPermission);
+	}
+
+	[Fact]
+	public void Parse_ProfileEditConfigJson_MissingValue_ReturnsNull() {
+		const string html = """
+			<html><body>
+				<div id="profile_edit_config" data-profile-edit='{"Privacy":{"PrivacySettings":{"PrivacyProfile":1,"PrivacyOwnedGames":3,"PrivacyPlaytime":1,"PrivacyFriendsList":2,"PrivacyInventory":3},"eCommentPermission":2}}'></div>
+			</body></html>
+			""";
+
+		var result = PrivacyHtmlParser.ParsePrivacySettings(Parse(html));
+
+		Assert.Null(result);
+	}
+
+	[Fact]
+	public void Parse_ProfileEditConfigJson_InvalidPrivacyValue_ReturnsNull() {
+		const string html = """
+			<html><body>
+				<div id="profile_edit_config" data-profile-edit='{"Privacy":{"PrivacySettings":{"PrivacyProfile":0,"PrivacyOwnedGames":3,"PrivacyPlaytime":1,"PrivacyFriendsList":2,"PrivacyInventory":3,"PrivacyInventoryGifts":1},"eCommentPermission":2}}'></div>
+			</body></html>
+			""";
+
+		var result = PrivacyHtmlParser.ParsePrivacySettings(Parse(html));
+
+		Assert.Null(result);
 	}
 
 	[Fact]

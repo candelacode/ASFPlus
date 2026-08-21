@@ -163,7 +163,7 @@ Requires **Master** access. Only the targeted setting changes; all other privacy
 **Responses:**
 - `<botName> Inventory privacy set to Public.` / `<botName> Game Details privacy set to Private.` — the change succeeded.
 - `<botName> Failed to change Inventory privacy.` — Steam rejected the request or a network error occurred.
-- `<botName> Failed to read current privacy settings.` — the current settings page could not be fetched; no setting was changed.
+- `<botName> Failed to read current privacy settings.` — the current settings page or embedded privacy configuration could not be fetched or parsed; no setting was changed.
 - `<botName> Bot is not connected.` — the target bot is not connected and logged on.
 - `<botName> Bot not found.` — the named bot does not exist.
 - `<botName> Usage: SETINVPRIVACY <botName> <public|private>` — missing bot name or an invalid value (anything other than `public`/`private`); nothing was changed.

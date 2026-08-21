@@ -136,6 +136,27 @@ public sealed class PrivacyCommandTests {
 	}
 
 	[Fact]
+	public void ApplyRequestedValue_GameDetailsPublicWhileProfilePrivate_RaisesProfileToPublic() {
+		var settings = new PrivacySettings {
+			Profile = ECommunityPrivacy.Private,
+			OwnedGames = ECommunityPrivacy.Private,
+			Playtime = ECommunityPrivacy.Private,
+			FriendsList = ECommunityPrivacy.FriendsOnly,
+			Inventory = ECommunityPrivacy.Public,
+			InventoryGifts = ECommunityPrivacy.Private
+		};
+
+		PrivacyCommand.ApplyRequestedValue(settings, PrivacySetting.GameDetails, ECommunityPrivacy.Public);
+
+		Assert.Equal(ECommunityPrivacy.Public, settings.Profile);
+		Assert.Equal(ECommunityPrivacy.Public, settings.OwnedGames);
+		Assert.Equal(ECommunityPrivacy.Private, settings.Playtime);
+		Assert.Equal(ECommunityPrivacy.FriendsOnly, settings.FriendsList);
+		Assert.Equal(ECommunityPrivacy.Public, settings.Inventory);
+		Assert.Equal(ECommunityPrivacy.Private, settings.InventoryGifts);
+	}
+
+	[Fact]
 	public void ApplyRequestedValue_InventoryPublicWhileProfileFriendsOnly_RaisesProfileToPublic() {
 		var settings = new PrivacySettings {
 			Profile = ECommunityPrivacy.FriendsOnly,
