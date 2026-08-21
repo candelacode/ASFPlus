@@ -102,6 +102,8 @@ ASF's own `ArchiWebHandler.ChangePrivacySettings` / `UserPrivacy` are `internal`
 
 Target resolution uses `Bot.GetBots(args[1])`, so ASF's usual bot-name syntax (names, `@ALL`, `@FARMING`, etc.) works and multiple bots are handled in parallel via `Utilities.InParallel`. The `ECommunityPrivacy` ordering (`Private(1) < FriendsOnly(2) < Public(3)`) is what makes the "more public" comparison a simple `<` check.
 
+Public Inventory and Game Details operations log one info-level outcome per target through `targetBot.ArchiLogger`, including success, unavailable-target, read-failure, and change-failure results. Private operations preserve the existing behavior and do not use the public-outcome log path.
+
 ## Plugin development (ASF primer)
 
 This section summarizes the ASF plugin contract. For the full guide, see the [ASF Plugins development wiki](https://github.com/JustArchiNET/ArchiSteamFarm/wiki/Plugins-development).

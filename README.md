@@ -168,6 +168,8 @@ Requires **Master** access. Only the targeted setting changes; all other privacy
 - `<botName> Bot not found.` — the named bot does not exist.
 - `<botName> Usage: SETINVPRIVACY <botName> <public|private>` — missing bot name or an invalid value (anything other than `public`/`private`); nothing was changed.
 
+Public Inventory and Game Details attempts also write one info-level console log per target bot, such as `bot1: Inventory privacy Public change succeeded.` or a message identifying an unavailable target, read failure, or rejected change. Private requests do not produce public-outcome logs.
+
 ## Automatic updates
 
 To allow ASF to auto-update this plugin, add it to your ASF global config (`globalConfig.json`):

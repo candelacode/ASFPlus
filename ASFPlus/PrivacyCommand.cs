@@ -14,6 +14,13 @@ internal enum PrivacySetting {
 	GameDetails
 }
 
+internal enum PrivacyOutcome {
+	Success,
+	TargetUnavailable,
+	ReadFailed,
+	ChangeFailed
+}
+
 internal sealed class PrivacySettings {
 	[JsonPropertyName("PrivacyProfile")]
 	public ECommunityPrivacy Profile { get; set; }
@@ -70,21 +77,55 @@ internal static class PrivacyCommand {
 
 	private static async Task<string> ResponseSetPrivacyForBot(Bot targetBot, PrivacySetting setting, ECommunityPrivacy value) {
 		if (!targetBot.IsConnectedAndLoggedOn) {
+			if (ShouldLogPublicPrivacyOutcome(value)) {
+				LogPublicPrivacyOutcome(targetBot, setting, PrivacyOutcome.TargetUnavailable);
+			}
+
 			return FormatNotConnected(targetBot.BotName);
 		}
 
-		PrivacySettings? current = await PrivacyWebRequest.FetchCurrentSettings(targetBot).ConfigureAwait(false);
+		PrivacySettings? current;
+
+		try {
+			current = await PrivacyWebRequest.FetchCurrentSettings(targetBot).ConfigureAwait(false);
+		} catch {
+			if (ShouldLogPublicPrivacyOutcome(value)) {
+				LogPublicPrivacyOutcome(targetBot, setting, PrivacyOutcome.ReadFailed);
+			}
+
+			return FormatReadFailed(targetBot.BotName);
+		}
 
 		if (current == null) {
+			if (ShouldLogPublicPrivacyOutcome(value)) {
+				LogPublicPrivacyOutcome(targetBot, setting, PrivacyOutcome.ReadFailed);
+			}
+
 			return FormatReadFailed(targetBot.BotName);
 		}
 
 		ApplyRequestedValue(current, setting, value);
 
-		bool success = await PrivacyWebRequest.ChangePrivacySettings(targetBot, current).ConfigureAwait(false);
+		bool success;
+
+		try {
+			success = await PrivacyWebRequest.ChangePrivacySettings(targetBot, current).ConfigureAwait(false);
+		} catch {
+			success = false;
+		}
+
+		if (ShouldLogPublicPrivacyOutcome(value)) {
+			LogPublicPrivacyOutcome(targetBot, setting, success ? PrivacyOutcome.Success : PrivacyOutcome.ChangeFailed);
+		}
 
 		return success ? FormatSuccess(targetBot.BotName, setting, value) : FormatChangeFailed(targetBot.BotName, setting);
 	}
+
+	private static void LogPublicPrivacyOutcome(Bot targetBot, PrivacySetting setting, PrivacyOutcome outcome) {
+		targetBot.ArchiLogger.LogGenericInfo(FormatPublicPrivacyOutcome(targetBot.BotName, setting, outcome));
+	}
+
+	internal static bool ShouldLogPublicPrivacyOutcome(ECommunityPrivacy value) => value == ECommunityPrivacy.Public;
 
 	internal static bool TryParsePrivacyArgs(string[] args, out string? botName, out ECommunityPrivacy? value) {
 		ArgumentNullException.ThrowIfNull(args);
@@ -181,6 +222,20 @@ internal static class PrivacyCommand {
 		ArgumentException.ThrowIfNullOrEmpty(botName);
 
 		return $"<{botName}> Failed to change {GetSettingDisplayName(setting)} privacy.";
+	}
+
+	internal static string FormatPublicPrivacyOutcome(string botName, PrivacySetting setting, PrivacyOutcome outcome) {
+		ArgumentException.ThrowIfNullOrEmpty(botName);
+
+		string result = outcome switch {
+			PrivacyOutcome.Success => "succeeded",
+			PrivacyOutcome.TargetUnavailable => "failed: target is unavailable",
+			PrivacyOutcome.ReadFailed => "failed: current settings could not be read",
+			PrivacyOutcome.ChangeFailed => "failed: privacy change was rejected",
+			_ => throw new ArgumentOutOfRangeException(nameof(outcome))
+		};
+
+		return $"{botName}: {GetSettingDisplayName(setting)} privacy Public change {result}.";
 	}
 
 	private static string GetCommandVerb(PrivacySetting setting) => setting switch {

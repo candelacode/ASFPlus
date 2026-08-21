@@ -201,6 +201,26 @@ public sealed class PrivacyCommandTests {
 		Assert.Equal("<bot1> Failed to change Inventory privacy.", result);
 	}
 
+	[Theory]
+	[InlineData("Inventory", "Success", "bot1: Inventory privacy Public change succeeded.")]
+	[InlineData("GameDetails", "Success", "bot1: Game Details privacy Public change succeeded.")]
+	[InlineData("Inventory", "TargetUnavailable", "bot1: Inventory privacy Public change failed: target is unavailable.")]
+	[InlineData("GameDetails", "ReadFailed", "bot1: Game Details privacy Public change failed: current settings could not be read.")]
+	[InlineData("Inventory", "ChangeFailed", "bot1: Inventory privacy Public change failed: privacy change was rejected.")]
+	public void FormatPublicPrivacyOutcome_IdentifiesSettingAndOutcome(string settingName, string outcomeName, string expected) {
+		var setting = Enum.Parse<PrivacySetting>(settingName);
+		var outcome = Enum.Parse<PrivacyOutcome>(outcomeName);
+
+		Assert.Equal(expected, PrivacyCommand.FormatPublicPrivacyOutcome("bot1", setting, outcome));
+	}
+
+	[Theory]
+	[InlineData(ECommunityPrivacy.Public, true)]
+	[InlineData(ECommunityPrivacy.Private, false)]
+	public void ShouldLogPublicPrivacyOutcome_OnlyMatchesPublic(ECommunityPrivacy value, bool expected) {
+		Assert.Equal(expected, PrivacyCommand.ShouldLogPublicPrivacyOutcome(value));
+	}
+
 	[Fact]
 	public void FormatReadFailed_ReportsReadFailure() {
 		string result = PrivacyCommand.FormatReadFailed("bot1");
