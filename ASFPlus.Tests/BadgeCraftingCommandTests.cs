@@ -91,4 +91,28 @@ public sealed class BadgeCraftingCommandTests {
 		Assert.Equal(2, capped);
 		Assert.Equal("<bot1> Crafted 1/2 badge(s) successfully.", BadgeCraftingCommand.FormatCraftResult("bot1", 1, capped));
 	}
+
+	[Theory]
+	[InlineData("Bot is not connected.")]
+	[InlineData("No craftable badges found.")]
+	[InlineData("Failed to fetch craftable badges (network error).")]
+	[InlineData("Invalid badge count.")]
+	public void FormatError_IncludesErrorPrefix(string reason) {
+		string result = BadgeCraftingCommand.FormatError("bot1", reason);
+
+		Assert.Equal($"<bot1> Error: {reason}", result);
+		Assert.True(BadgeCraftingCommand.IsErrorReply(result));
+	}
+
+	[Fact]
+	public void IsErrorReply_SuccessReply_ReturnsFalse() {
+		Assert.False(BadgeCraftingCommand.IsErrorReply(BadgeCraftingCommand.FormatCraftResult("bot1", 2, 2)));
+	}
+
+	[Theory]
+	[InlineData(null)]
+	[InlineData("")]
+	public void IsErrorReply_NullOrEmpty_ReturnsFalse(string? reply) {
+		Assert.False(BadgeCraftingCommand.IsErrorReply(reply));
+	}
 }

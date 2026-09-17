@@ -16,6 +16,7 @@ ASFPlus/
 │   ├── PrivacyCommand.cs       # SETINVPRIVACY / SETGAMEDETAILSPRIVACY entry, parsing, payload, formatting
 │   ├── PrivacyWebRequest.cs    # Steam Community HTTP for reading/changing privacy settings
 │   ├── PrivacyHtmlParser.cs    # Pure parser of the privacy settings page
+│   ├── FriendInviteCommand.cs  # ADDFRIEND entry, parsing, friend check, invite, formatting
 │   └── ASFPlus.csproj
 ├── ASFPlus.Tests/              # xUnit unit tests
 ├── ArchiSteamFarm/             # ASF source (git submodule)
@@ -45,7 +46,7 @@ The plugin implements several ASF plugin interfaces and consults the per-bot `Se
 
 ### Command surface — `OnBotCommand`
 
-The plugin implements `IBotCommand2` so it can respond to commands sent to a bot via Steam chat or IPC. `OnBotCommand` dispatches the `CRAFTBADGE`/`CRAFTBADGES`/`CB` command (at Master access) to `BadgeCraftingCommand.ResponseCraftBadge`, first parsing an optional count argument (`args[1]`) with `TryParseBadgeCraftCount` — a non-positive or non-numeric count yields an "Invalid badge count." response without crafting; it then dispatches the privacy commands via `IsSetInventoryPrivacyCommand`/`IsSetGameDetailsPrivacyCommand` (case-insensitive verbs, Master access) to `PrivacyCommand.ResponseSetInventoryPrivacy`/`ResponseSetGameDetailsPrivacy`; unrecognized commands return `null` so ASF or other plugins can handle them.
+The plugin implements `IBotCommand2` so it can respond to commands sent to a bot via Steam chat or IPC. `OnBotCommand` dispatches the `CRAFTBADGE`/`CRAFTBADGES`/`CB` command (at Master access) to `BadgeCraftingCommand.ResponseCraftBadge`, first parsing an optional count argument (`args[1]`) with `TryParseBadgeCraftCount` — a non-positive or non-numeric count yields an "Invalid badge count." response without crafting; it then dispatches the `ADDFRIEND` command (case-insensitive verb, Master access) to `FriendInviteCommand.ResponseAddFriend`, which parses `<botName> <steamId>` with `TryParseAddFriendArgs` — a missing bot name or a missing/non-numeric/zero SteamID yields a usage response without sending anything; it then dispatches the privacy commands via `IsSetInventoryPrivacyCommand`/`IsSetGameDetailsPrivacyCommand` (case-insensitive verbs, Master access) to `PrivacyCommand.ResponseSetInventoryPrivacy`/`ResponseSetGameDetailsPrivacy`; unrecognized commands return `null` so ASF or other plugins can handle them.
 
 ### Startup scan — `OnBotLoggedOn`
 
@@ -101,6 +102,18 @@ ASF's own `ArchiWebHandler.ChangePrivacySettings` / `UserPrivacy` are `internal`
 4. Sends the change via `PrivacyWebRequest.ChangePrivacySettings`, POSTing `eCommentPermission` and a `Privacy` JSON (`JsonSerializer.Serialize` of the six settings) to `<profile>/ajaxsetprivacy` with `UrlPostToJsonObjectWithSession`, and reports success when the response `EResult` is `OK`. The response DTO is ASF's public `ResultResponse` (`success` property).
 
 Target resolution uses `Bot.GetBots(args[1])`, so ASF's usual bot-name syntax (names, `@ALL`, `@FARMING`, etc.) works and multiple bots are handled in parallel via `Utilities.InParallel`. The `ECommunityPrivacy` ordering (`Private(1) < FriendsOnly(2) < Public(3)`) is what makes the "more public" comparison a simple `<` check.
+
+### Friend invite — `ADDFRIEND`
+
+`FriendInviteCommand.ResponseAddFriend(bot, args)` runs on the `ADDFRIEND` command (Master access, `<botName> <steamId>` arguments), following the `PrivacyCommand` fan-out pattern (`Bot.GetBots`, `Utilities.InParallel`, `<botName>`-prefixed replies):
+
+1. Returns a usage response when argument parsing fails (missing bot name, or a missing/non-numeric/zero SteamID) — nothing is sent.
+2. Returns "Bot not found." when the named bot does not exist.
+3. Per targeted bot, returns "Bot is not connected." when it is not connected and logged on, and an `Error:` reply when the SteamID equals the bot's own.
+4. Checks `SteamFriends.GetFriendRelationship(steamId)` first (the read-then-invite seam taken from ASFEnhance's friend commands): `Friend` or `RequestInitiator` short-circuits to `<botName> OK (already friends)` with no duplicate invite.
+5. Otherwise sends exactly one invite via `SteamFriends.AddFriend(steamId)` — success replies `<botName> OK`, a thrown error replies `<botName> Error: <reason>` (never a false `OK`). `AddFriend` is fire-and-forget at Steam protocol level, so success means the send did not throw; acceptance by the other account is out of scope.
+
+Only the `ADDFRIEND` verb is registered (no `AF` alias) to avoid double replies when ASFEnhance — which registers `ADDFRIEND`/`AF` — is loaded alongside this plugin.
 
 Public Inventory and Game Details operations log one info-level outcome per target through `targetBot.ArchiLogger`, including success, unavailable-target, read-failure, and change-failure results. Private operations preserve the existing behavior and do not use the public-outcome log path.
 

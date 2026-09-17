@@ -11,16 +11,16 @@ internal static class BadgeCraftingCommand {
 		ArgumentNullException.ThrowIfNull(bot);
 
 		if (!bot.IsConnectedAndLoggedOn) {
-			return $"<{bot.BotName}> Bot is not connected.";
+			return FormatError(bot.BotName, "Bot is not connected.");
 		}
 
 		Dictionary<int, int>? craftableAppIds = await BadgeCraftingWebRequest.FetchCraftableBadgeDict(bot).ConfigureAwait(false);
 		if (craftableAppIds == null) {
-			return $"<{bot.BotName}> Failed to fetch craftable badges (network error).";
+			return FormatError(bot.BotName, "Failed to fetch craftable badges (network error).");
 		}
 
 		if (craftableAppIds.Count == 0) {
-			return $"<{bot.BotName}> No craftable badges found.";
+			return FormatError(bot.BotName, "No craftable badges found.");
 		}
 
 		int total = GetCappedCount(craftableAppIds.Count, count);
@@ -45,5 +45,16 @@ internal static class BadgeCraftingCommand {
 		ArgumentException.ThrowIfNullOrEmpty(botName);
 
 		return $"<{botName}> Crafted {success}/{total} badge(s) successfully.";
+	}
+
+	internal static string FormatError(string botName, string reason) {
+		ArgumentException.ThrowIfNullOrEmpty(botName);
+		ArgumentException.ThrowIfNullOrEmpty(reason);
+
+		return $"<{botName}> Error: {reason}";
+	}
+
+	internal static bool IsErrorReply(string? reply) {
+		return !string.IsNullOrEmpty(reply) && reply.Contains("Error:", StringComparison.OrdinalIgnoreCase);
 	}
 }

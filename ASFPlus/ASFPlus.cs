@@ -115,10 +115,14 @@ public sealed class ASFPlus : IASF, IBot, IBotConnection, IBotCommand2, IGitHubP
 
 		if (IsBadgeCraftCommand(args[0], access)) {
 			if (!TryParseBadgeCraftCount(args, out int? count)) {
-				return $"<{bot.BotName}> Invalid badge count.";
+				return BadgeCraftingCommand.FormatError(bot.BotName, "Invalid badge count.");
 			}
 
 			return await BadgeCraftingCommand.ResponseCraftBadge(bot, count).ConfigureAwait(false);
+		}
+
+		if (IsAddFriendCommand(args[0], access)) {
+			return await FriendInviteCommand.ResponseAddFriend(bot, args).ConfigureAwait(false);
 		}
 
 		if (IsSetInventoryPrivacyCommand(args[0], access)) {
@@ -137,6 +141,15 @@ public sealed class ASFPlus : IASF, IBot, IBotConnection, IBotCommand2, IGitHubP
 
 		return command.ToUpperInvariant() switch {
 			"CRAFTBADGE" or "CRAFTBADGES" or "CB" when access >= EAccess.Master => true,
+			_ => false
+		};
+	}
+
+	internal static bool IsAddFriendCommand(string command, EAccess access) {
+		ArgumentException.ThrowIfNullOrEmpty(command);
+
+		return command.ToUpperInvariant() switch {
+			"ADDFRIEND" when access >= EAccess.Master => true,
 			_ => false
 		};
 	}

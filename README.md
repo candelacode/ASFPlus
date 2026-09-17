@@ -170,6 +170,24 @@ Requires **Master** access. Only the targeted setting changes; all other privacy
 
 Public Inventory and Game Details attempts also write one info-level console log per target bot, such as `bot1: Inventory privacy Public change succeeded.` or a message identifying an unavailable target, read failure, or rejected change. Private requests do not produce public-outcome logs.
 
+## Friend invite
+
+Send the `ADDFRIEND` command to make a bot invite a numeric SteamID as a Steam friend (used to friend the steam-cards-bot account before trade offers):
+
+```
+ADDFRIEND <botName> <steamId>
+```
+
+Requires **Master** access. The plugin checks first: when the SteamID is already a friend (or an invite is pending), no duplicate invite is sent. Replies follow the `<botName> OK` / `<botName> Error: <reason>` contract so automation can parse them.
+
+**Responses:**
+- `<botName> OK` — the invite was sent.
+- `<botName> OK (already friends)` — already friends (or invite pending); nothing was sent.
+- `<botName> Error: <reason>` — the invite could not be sent (including self-invite attempts).
+- `<botName> Bot is not connected.` — the target bot is not connected and logged on.
+- `<botName> Bot not found.` — the named bot does not exist.
+- `<botName> Usage: ADDFRIEND <botName> <steamId>` — missing bot name or a missing/non-numeric SteamID; nothing was sent.
+
 ## Automatic updates
 
 To allow ASF to auto-update this plugin, add it to your ASF global config (`globalConfig.json`):
