@@ -21,10 +21,10 @@ public sealed class ASFPlusTests {
 	}
 
 	[Fact]
-	public void PluginRepositoryName_IsCandelacodeAsfPlus() {
+	public void PluginRepositoryName_IsJcarloscandelaAsfPlus() {
 		var plugin = new ASFPlus();
 
-		Assert.Equal("candelacode/ASFPlus", plugin.RepositoryName);
+		Assert.Equal("jcarloscandela/ASFPlus", plugin.RepositoryName);
 	}
 
 	[Fact]

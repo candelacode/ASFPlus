@@ -15,7 +15,7 @@ A plugin for [ArchiSteamFarm](https://github.com/JustArchiNET/ArchiSteamFarm) th
 
 ## Installation
 
-1. Download the latest release from [Releases](https://github.com/candelacode/ASFPlus/releases)
+1. Download the latest release from [Releases](https://github.com/jcarloscandela/ASFPlus/releases)
 2. Extract the contents to ASF's `plugins/ASFPlus/` directory
 3. Restart ASF
 
@@ -210,7 +210,7 @@ When a new `vX.Y.Z.W` release is published, ASF downloads `ASFPlus.zip` from the
 Requires the .NET 10.0 SDK and Git.
 
 ```bash
-git clone --recursive https://github.com/candelacode/ASFPlus.git
+git clone --recursive https://github.com/jcarloscandela/ASFPlus.git
 cd ASFPlus
 dotnet build -c Release
 # or

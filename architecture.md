@@ -193,7 +193,7 @@ ASF OS-specific builds trim the .NET runtime to reduce size. Plugins that use .N
 
 ## Automatic updates (interface side)
 
-The plugin implements `IGitHubPluginUpdates` with `RepositoryName = "candelacode/ASFPlus"`. ASF picks it up when the user opts in via `PluginsUpdateMode` / `PluginsUpdateList` (see [README — Automatic updates](README.md#automatic-updates)).
+The plugin implements `IGitHubPluginUpdates` with `RepositoryName = "jcarloscandela/ASFPlus"`. ASF picks it up when the user opts in via `PluginsUpdateMode` / `PluginsUpdateList` (see [README — Automatic updates](README.md#automatic-updates)).
 
 ASF supports two update interfaces in general:
 

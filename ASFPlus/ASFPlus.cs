@@ -29,7 +29,7 @@ public sealed class ASFPlus : IASF, IBot, IBotConnection, IBotCommand2, IGitHubP
 	[JsonInclude]
 	public string Name => nameof(ASFPlus);
 
-	public string RepositoryName => "candelacode/ASFPlus";
+	public string RepositoryName => "jcarloscandela/ASFPlus";
 
 	[JsonInclude]
 	public Version Version => typeof(ASFPlus).Assembly.GetName().Version ?? throw new InvalidOperationException(nameof(Version));

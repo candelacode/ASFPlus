@@ -3,7 +3,7 @@
 
 	<PropertyGroup>
 		<PluginName>ASFPlus</PluginName>
-		<Version>1.0.5.0</Version>
+		<Version>1.0.6.0</Version>
 	</PropertyGroup>
 
 	<PropertyGroup>
@@ -15,7 +15,7 @@
 		<Description>$(PluginName) - ASF plugin for bot management and CS item inventory trade notifications</Description>
 		<PackageIcon />
 		<PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
-		<PackageProjectUrl>https://github.com/$(Company)/ASFPlus</PackageProjectUrl>
+		<PackageProjectUrl>https://github.com/jcarloscandela/ASFPlus</PackageProjectUrl>
 		<PackageReleaseNotes>$(PackageProjectUrl)/releases</PackageReleaseNotes>
 		<RepositoryUrl>$(PackageProjectUrl).git</RepositoryUrl>
 	</PropertyGroup>
