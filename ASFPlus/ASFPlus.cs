@@ -114,11 +114,7 @@ public sealed class ASFPlus : IASF, IBot, IBotConnection, IBotCommand2, IGitHubP
 		}
 
 		if (IsBadgeCraftCommand(args[0], access)) {
-			if (!TryParseBadgeCraftCount(args, out int? count)) {
-				return BadgeCraftingCommand.FormatError(bot.BotName, "Invalid badge count.");
-			}
-
-			return await BadgeCraftingCommand.ResponseCraftBadge(bot, count).ConfigureAwait(false);
+			return await ResponseCraftBadgeCommand(bot, args).ConfigureAwait(false);
 		}
 
 		if (IsAddFriendCommand(args[0], access)) {
@@ -172,6 +168,66 @@ public sealed class ASFPlus : IASF, IBot, IBotConnection, IBotCommand2, IGitHubP
 		};
 	}
 
+	internal static async Task<string?> ResponseCraftBadgeCommand(Bot bot, string[] args) {
+		ArgumentNullException.ThrowIfNull(bot);
+		ArgumentNullException.ThrowIfNull(args);
+
+		// Bare form (CRAFTBADGES [count]): no bot name, or a numeric first argument -> receiving bot.
+		if (!TryParseCraftCommandArgs(args, out string? botName, out int? count)) {
+			return BadgeCraftingCommand.FormatError(bot.BotName, "Invalid badge count.");
+		}
+
+		if (botName == null) {
+			return await BadgeCraftingCommand.ResponseCraftBadge(bot, count).ConfigureAwait(false);
+		}
+
+		// Bot-name-first form (CRAFTBADGES <botName> [count]): same convention as ADDFRIEND/redeem/status.
+		HashSet<Bot>? bots = Bot.GetBots(botName);
+
+		if ((bots == null) || (bots.Count == 0)) {
+			return FriendInviteCommand.FormatBotNotFound(bot.BotName);
+		}
+
+		IList<string> responses = await Utilities.InParallel(bots.Select(async targetBot => await BadgeCraftingCommand.ResponseCraftBadge(targetBot, count).ConfigureAwait(false) ?? BadgeCraftingCommand.FormatError(targetBot.BotName, "No response."))).ConfigureAwait(false);
+
+		return string.Join(Environment.NewLine, responses);
+	}
+
+	internal static bool TryParseCraftCommandArgs(string[] args, out string? botName, out int? count) {
+		ArgumentNullException.ThrowIfNull(args);
+
+		botName = null;
+		count = null;
+
+		if (args.Length < 2) {
+			return true;
+		}
+
+		if (int.TryParse(args[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out _)) {
+			return TryParseBadgeCraftCount(args, out count);
+		}
+
+		botName = args[1];
+
+		if (args.Length > 2) {
+			return TryParseCount(args[2], out count);
+		}
+
+		return true;
+	}
+
+	internal static bool TryParseCount(string value, out int? count) {
+		count = null;
+
+		if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsed) && (parsed > 0)) {
+			count = parsed;
+
+			return true;
+		}
+
+		return false;
+	}
+
 	internal static bool TryParseBadgeCraftCount(string[] args, out int? count) {
 		ArgumentNullException.ThrowIfNull(args);
 
@@ -181,12 +237,7 @@ public sealed class ASFPlus : IASF, IBot, IBotConnection, IBotCommand2, IGitHubP
 			return true;
 		}
 
-		if (int.TryParse(args[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsed) && (parsed > 0)) {
-			count = parsed;
-			return true;
-		}
-
-		return false;
+		return TryParseCount(args[1], out count);
 	}
 
 	private static bool IsSendCsItemsEnabled(Bot bot) {

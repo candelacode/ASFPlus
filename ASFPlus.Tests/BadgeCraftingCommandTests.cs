@@ -7,6 +7,9 @@ namespace ASFPlus.Tests;
 public sealed class BadgeCraftingCommandTests {
 	private static readonly string[] NoCountArgs = { "CB" };
 	private static readonly string[] ValidCountArgs = { "CB", "2" };
+	private static readonly string[] NamedBotArgs = { "CRAFTBADGES", "soymongolo69" };
+	private static readonly string[] NamedBotCountArgs = { "CRAFTBADGES", "soymongolo69", "2" };
+	private static readonly string[] NamedBotAbcArgs = { "CB", "abc" };
 
 	[Fact]
 	public void FormatCraftResult_ReportsSuccessAndTotal() {
@@ -64,6 +67,74 @@ public sealed class BadgeCraftingCommandTests {
 		Assert.Null(count);
 	}
 
+	[Fact]
+	public void TryParseCraftCommandArgs_NoArgs_ReceivingBotAllBadges() {
+		Assert.True(ASFPlus.TryParseCraftCommandArgs(NoCountArgs, out string? botName, out int? count));
+		Assert.Null(botName);
+		Assert.Null(count);
+	}
+
+	[Fact]
+	public void TryParseCraftCommandArgs_NumericFirstArg_BareCountForReceivingBot() {
+		Assert.True(ASFPlus.TryParseCraftCommandArgs(ValidCountArgs, out string? botName, out int? count));
+		Assert.Null(botName);
+		Assert.Equal(2, count);
+	}
+
+	[Theory]
+	[InlineData("0")]
+	[InlineData("-1")]
+	public void TryParseCraftCommandArgs_NonPositiveFirstArg_InvalidCount(string value) {
+		Assert.False(ASFPlus.TryParseCraftCommandArgs(new[] { "CB", value }, out string? botName, out int? count));
+		Assert.Null(botName);
+		Assert.Null(count);
+	}
+
+	[Fact]
+	public void TryParseCraftCommandArgs_BotNameOnly_NamedBotAllBadges() {
+		Assert.True(ASFPlus.TryParseCraftCommandArgs(NamedBotArgs, out string? botName, out int? count));
+		Assert.Equal("soymongolo69", botName);
+		Assert.Null(count);
+	}
+
+	[Fact]
+	public void TryParseCraftCommandArgs_BotNameWithCount_NamedBotCapped() {
+		Assert.True(ASFPlus.TryParseCraftCommandArgs(NamedBotCountArgs, out string? botName, out int? count));
+		Assert.Equal("soymongolo69", botName);
+		Assert.Equal(2, count);
+	}
+
+	[Theory]
+	[InlineData("0")]
+	[InlineData("-1")]
+	[InlineData("abc")]
+	public void TryParseCraftCommandArgs_BotNameWithInvalidCount_ReturnsFalse(string value) {
+		Assert.False(ASFPlus.TryParseCraftCommandArgs(new[] { "CRAFTBADGES", "soymongolo69", value }, out string? botName, out int? count));
+	}
+
+	[Fact]
+	public void TryParseCraftCommandArgs_NonNumericFirstArg_IsBotNameNotCount() {
+		Assert.True(ASFPlus.TryParseCraftCommandArgs(NamedBotAbcArgs, out string? botName, out int? _));
+		Assert.Equal("abc", botName);
+	}
+
+	[Theory]
+	[InlineData("2", 2)]
+	[InlineData("10", 10)]
+	public void TryParseCount_ValidCount_PassesParsedCount(string value, int expected) {
+		Assert.True(ASFPlus.TryParseCount(value, out int? count));
+		Assert.Equal(expected, count);
+	}
+
+	[Theory]
+	[InlineData("0")]
+	[InlineData("-1")]
+	[InlineData("abc")]
+	[InlineData("")]
+	public void TryParseCount_InvalidCount_ReturnsFalse(string value) {
+		Assert.False(ASFPlus.TryParseCount(value, out int? count));
+		Assert.Null(count);
+	}
 	[Fact]
 	public void GetCappedCount_NoCount_ReturnsTotal() {
 		Assert.Equal(3, BadgeCraftingCommand.GetCappedCount(3, null));
