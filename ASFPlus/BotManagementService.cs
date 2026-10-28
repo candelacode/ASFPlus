@@ -7,7 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using ArchiSteamFarm.Core;
 
-#pragma warning disable CA3003 // File path is validated via IsValidBotName
+#pragma warning disable CA3003 // File paths are validated by BotConfigRequestValidator
 
 namespace ASFPlus;
 
@@ -22,15 +22,19 @@ public sealed class BotManagementService {
 
 	private readonly string configDirectory;
 
-	public BotManagementService() {
-		configDirectory = Path.Combine(Directory.GetCurrentDirectory(), "config");
+	public BotManagementService() : this(new AsfConfigDirectory()) {
+	}
+
+	internal BotManagementService(AsfConfigDirectory asfConfigDirectory) {
+		ArgumentNullException.ThrowIfNull(asfConfigDirectory);
+		configDirectory = asfConfigDirectory.ConfigDirectoryPath;
 	}
 
 	public async Task EnableBotAsync(string botName, CancellationToken cancellationToken = default) {
 		cancellationToken.ThrowIfCancellationRequested();
 
-		if (string.IsNullOrWhiteSpace(botName) || !IsValidBotName(botName)) {
-			throw new ArgumentException("Bot name is required.", nameof(botName));
+		if (!BotConfigRequestValidator.IsValidBotName(botName)) {
+			throw new ArgumentException("Bot name is required and must be a valid ASF bot name.", nameof(botName));
 		}
 
 		var zipPath = GetBotArchivePath(configDirectory, botName);
@@ -48,8 +52,8 @@ public sealed class BotManagementService {
 	public async Task DisableBotAsync(string botName, CancellationToken cancellationToken = default) {
 		cancellationToken.ThrowIfCancellationRequested();
 
-		if (string.IsNullOrWhiteSpace(botName) || !IsValidBotName(botName)) {
-			throw new ArgumentException("Bot name is required.", nameof(botName));
+		if (!BotConfigRequestValidator.IsValidBotName(botName)) {
+			throw new ArgumentException("Bot name is required and must be a valid ASF bot name.", nameof(botName));
 		}
 
 		botName = Path.GetFileName(botName);
@@ -80,22 +84,6 @@ public sealed class BotManagementService {
 		}
 
 		ASF.ArchiLogger.LogGenericInfo($"Bot '{botName}' disabled.");
-	}
-
-	private static bool IsValidBotName(string botName) {
-		if (botName.StartsWith('.')) {
-			return false;
-		}
-
-		if (botName.Equals("ASF", StringComparison.OrdinalIgnoreCase)) {
-			return false;
-		}
-
-		try {
-			return Path.GetRelativePath(".", botName) == botName;
-		} catch (ArgumentException) {
-			return false;
-		}
 	}
 
 	public Task<IReadOnlyList<string>> GetAllBotsStatusAsync(CancellationToken cancellationToken = default) {
@@ -129,8 +117,8 @@ public sealed class BotManagementService {
 	public Task<bool?> IsBotEnabledAsync(string botName, CancellationToken cancellationToken = default) {
 		cancellationToken.ThrowIfCancellationRequested();
 
-		if (string.IsNullOrWhiteSpace(botName) || !IsValidBotName(botName)) {
-			throw new ArgumentException("Bot name is required.", nameof(botName));
+		if (!BotConfigRequestValidator.IsValidBotName(botName)) {
+			throw new ArgumentException("Bot name is required and must be a valid ASF bot name.", nameof(botName));
 		}
 
 		var (enabled, disabled) = GetBotStates();

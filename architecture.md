@@ -13,6 +13,7 @@ ASFPlus/
 │   ├── CSItemForwarder.cs      # Startup scan + trade-offer forwarding
 │   ├── BotManagementService.cs # Bot enable/disable/status logic over the config directory
 │   ├── BotManagerController.cs # REST API controller under /Api/BotManager
+│   ├── BotConfigController.cs, BotConfigService.cs, BotConfigApiModels.cs, BotConfigRequestValidator.cs, AsfConfigDirectory.cs # /Api/BotConfig
 │   ├── PrivacyCommand.cs       # SETINVPRIVACY / SETGAMEDETAILSPRIVACY entry, parsing, payload, formatting
 │   ├── PrivacyWebRequest.cs    # Steam Community HTTP for reading/changing privacy settings
 │   ├── PrivacyHtmlParser.cs    # Pure parser of the privacy settings page
@@ -33,6 +34,11 @@ ASFPlus/
 - `CSItemForwarder` — depends on `Bot`; owns the `ForwardCsItemsToMaster` and `PerformStartupScan` methods.
 - `BotManagementService` — no `Bot` dependency; manipulates bot config archives in ASF's config directory.
 - `BotManagerController` — ASP.NET controller exposing the REST endpoints.
+- `BotConfigService` — config template/create/status operations plus safe level-up inspection and preference updates; reads/writes only in ASF's active config directory.
+- `BotConfigController` — typed authenticated IPC endpoints under `/Api/BotConfig`.
+- `BotConfigApiModels` — request/response DTOs shared by the plugin API contract.
+- `BotConfigRequestValidator` — rejects invalid bot names and path-like input before file access.
+- `AsfConfigDirectory` — resolves the active ASF `config` directory and is shared by config and bot-management services.
 - `BadgeCraftingCommand` — command entry; checks the bot is connected, fetches craftable badges, caps crafts to the optional count (or all when none given), crafts each serially, and formats the success/total result.
 - `BadgeCraftingWebRequest` — Steam Community HTTP: fetches the craftable-badges page (`UrlGetToHtmlDocumentWithSession`) and crafts a badge via the `ajaxcraftbadge` POST (`UrlPostToJsonObjectWithSession`), returning success when the response `EResult` is `OK`.
 - `BadgeCraftingHtmlParser` — pure parser of the badges page into `Dictionary<int, int>` (appid → level, negative for foil).
@@ -70,7 +76,7 @@ Triggered after a bot processes a trade offer. The plugin walks `tradeResults[].
 
 ### Bot management — `BotManagementService`
 
-The service resolves ASF's config directory as `Path.Combine(Directory.GetCurrentDirectory(), "config")` and derives bot state purely from the files there:
+The shared `AsfConfigDirectory` resolver resolves ASF's active config directory from its process working directory and ASF's `config` directory. `BotManagementService` derives bot state purely from files there; config operations use the same resolver.
 
 - **Enabled bots**: have `.json` (and optionally `.db`) config files.
 - **Disabled bots**: have `.zip` archive files.
@@ -79,6 +85,20 @@ The service resolves ASF's config directory as `Path.Combine(Directory.GetCurren
 - System files (`.gitkeep`, `ASF.json`, `ASF.db`, etc.) are filtered out of bot management.
 
 The controller (`/Api/BotManager/Enable`, `/Disable`, `/IsEnabled/{botName}`, `/Status`) delegates to the service and maps results to ASF `GenericResponse`/`GenericResponse<T>` shapes.
+
+### Bot config API — `/Api/BotConfig`
+
+The dedicated `BotConfigController` delegates to `BotConfigService`; all routes remain under ASF's global `/Api` authentication middleware. When `IPCPassword` is configured, clients send it in the `Authentication` header. The plugin does not log request bodies, template payloads, or credentials.
+
+| Route | Request | Successful result |
+|---|---|---|
+| `GET /Api/BotConfig/Templates` | none | `GenericResponse` with `result: [{ botName, json }]`; `ASF.json` is excluded and names are sorted case-insensitively |
+| `POST /Api/BotConfig/Create` | `{ botName, templateBotName, steamPassword }` | `result: { changed, message, json }`; `json` retains the existing SteamTools create-config response and contains the new password |
+| `POST /Api/BotConfig/Status` | `{ botNames: [...] }` | `result: { statuses: { botName: "Configured|Zipped|NotConfigured" }, configDirectoryPath }` |
+| `POST /Api/BotConfig/LevelUp/Inspect` | `{ botName }` | `result: { exists, isValidJson, hasSendCSItems, sendCSItems, errorCode, message }`; no complete config JSON is returned |
+| `PUT /Api/BotConfig/LevelUp/Preferences` | `{ botName, farmingPreferences, tradingPreferences, sendCSItems, lootableTypes }` | `result: { changed, message }`; unrelated config properties are preserved |
+
+A null `tradingPreferences` removes that property; null `sendCSItems` or `lootableTypes` preserves the current value. Repeated updates that already match succeed without a write. Validation/conflict/storage failures map to `400`/`409`/`503`; missing or invalid level-up configs map to `422`.
 
 ### Badge crafting — `CRAFTBADGE` / `CB`
 

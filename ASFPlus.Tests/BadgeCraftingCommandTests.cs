@@ -1,6 +1,4 @@
-using ASFPlus;
 using ArchiSteamFarm.Steam;
-using Xunit;
 
 namespace ASFPlus.Tests;
 

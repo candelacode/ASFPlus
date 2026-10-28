@@ -98,6 +98,76 @@ curl "http://localhost:1242/Api/BotManager/IsEnabled/MyBot"
 curl "http://localhost:1242/Api/BotManager/Status"
 ```
 
+## Bot config API
+
+The plugin also owns ASF bot-config file operations under `/Api/BotConfig`. SteamTools uses these routes instead of choosing a local config directory. They are domain-specific; no general filesystem endpoint is exposed.
+
+All `/Api` requests pass through ASF's existing IPC authentication middleware. When `IPCPassword` is configured, send it in the `Authentication` header. Never place credentials in a query string. When no IPC password is configured, ASF applies its loopback/network policy.
+
+#### List config templates
+
+```
+GET /Api/BotConfig/Templates
+```
+
+Returns bot templates sorted by name; the global `ASF.json` is excluded. Each item carries `botName` and the template `json` used by the existing create-config flow. Template JSON can contain credentials; do not log or share the response.
+
+#### Create a bot config
+
+```
+POST /Api/BotConfig/Create
+Content-Type: application/json
+
+{
+  "botName": "new-bot",
+  "templateBotName": "template-bot",
+  "steamPassword": "..."
+}
+```
+
+The endpoint creates the same allow-listed properties and defaults as the SteamTools flow, and refuses to overwrite an existing `.json` or `.zip` config. The success envelope's `result` contains `changed`, `message`, and the created JSON for compatibility with the existing SteamTools response. That JSON contains the new bot's password; do not log it.
+
+#### Resolve config status
+
+```
+POST /Api/BotConfig/Status
+Content-Type: application/json
+
+{ "botNames": ["bot1", "bot2"] }
+```
+
+The result contains `statuses` keyed by requested bot name (`Configured`, `Zipped`, or `NotConfigured`) and `configDirectoryPath` from the active ASF process. JSON config takes precedence if both JSON and ZIP files exist.
+
+#### Inspect level-up config
+
+```
+POST /Api/BotConfig/LevelUp/Inspect
+Content-Type: application/json
+
+{ "botName": "bot1" }
+```
+
+Returns `exists`, `isValidJson`, `hasSendCSItems`, and nullable `sendCSItems` metadata. It never returns the complete config JSON or credentials.
+
+#### Update level-up preferences
+
+```
+PUT /Api/BotConfig/LevelUp/Preferences
+Content-Type: application/json
+
+{
+  "botName": "bot1",
+  "farmingPreferences": 0,
+  "tradingPreferences": 1,
+  "sendCSItems": null,
+  "lootableTypes": null
+}
+```
+
+Only `FarmingPreferences`, `TradingPreferences`, `SendCSItems`, and `LootableTypes` are managed; unrelated properties are preserved. A null `tradingPreferences` removes that property; null `sendCSItems` and `lootableTypes` leave their current values unchanged. Repeating an already-applied update succeeds without rewriting the config.
+
+Expected failures use ASF `GenericResponse` envelopes: invalid input/template is `400`, config conflict is `409`, invalid/missing level-up config is `422`, and unavailable config storage is `503`.
+
 ## CS item forwarding
 
 Add the per-bot `SendCSItems` property to each bot's JSON configuration:
@@ -230,6 +300,7 @@ ASFPlus/
 │   ├── CSItemForwarder.cs      # Startup scan + trade-offer forwarding
 │   ├── BotManagementService.cs # Bot enable/disable/status logic
 │   ├── BotManagerController.cs # REST API controller
+│   ├── BotConfigController.cs, BotConfigService.cs, BotConfigApiModels.cs, BotConfigRequestValidator.cs, AsfConfigDirectory.cs # /Api/BotConfig
 │   └── ASFPlus.csproj
 ├── ASFPlus.Tests/              # xUnit unit tests
 ├── ArchiSteamFarm/             # ASF source (git submodule)

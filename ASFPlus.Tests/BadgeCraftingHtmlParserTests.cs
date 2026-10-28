@@ -1,8 +1,5 @@
-using System.Collections.Generic;
 using AngleSharp;
 using AngleSharp.Dom;
-using ASFPlus;
-using Xunit;
 
 namespace ASFPlus.Tests;
 

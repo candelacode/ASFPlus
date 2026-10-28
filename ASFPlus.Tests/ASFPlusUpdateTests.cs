@@ -1,5 +1,3 @@
-using System;
-using Xunit;
 using Plugin = ASFPlus.ASFPlus;
 
 namespace ASFPlus.Tests;

@@ -1,8 +1,3 @@
-using System.Threading;
-using System.Threading.Tasks;
-using ASFPlus;
-using Xunit;
-
 namespace ASFPlus.Tests;
 
 public class BotManagerControllerTests {
