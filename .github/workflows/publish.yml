@@ -201,7 +201,7 @@ jobs:
         artifacts: "out/*"
         bodyFile: .github/RELEASE_TEMPLATE.md
         immutableCreate: true
-        makeLatest: false
+        makeLatest: true
         name: ${{ needs.publish.outputs.PLUGIN_NAME }} ${{ github.ref_name }}
         prerelease: false
         token: ${{ secrets.GITHUB_TOKEN }}
