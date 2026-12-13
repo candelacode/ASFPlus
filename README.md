@@ -260,18 +260,17 @@ Requires **Master** access. The plugin checks first: when the SteamID is already
 
 ## Automatic updates
 
-To allow ASF to auto-update this plugin, add it to your ASF global config (`globalConfig.json`):
+To allow ASF to auto-update this plugin, add it to your ASF global config (`globalConfig.json`). The default `PluginsUpdateMode` (`Whitelist`) updates exactly the plugins listed, so this is enough:
 
 ```json
 {
-  "PluginsUpdateMode": 3,
   "PluginsUpdateList": {
     "ASFPlus": true
   }
 }
 ```
 
-When a new `vX.Y.Z.W` release is published, ASF downloads `ASFPlus.zip` from the latest release, replaces the binaries in `plugins/ASFPlus/`, and restarts.
+When a new `vX.Y.Z.W` release is published, ASF downloads the matching asset from the latest release (`ASFPlus-V7.zip` on ASF 7, `ASFPlus-V6.zip` on ASF 6), replaces the binaries in `plugins/ASFPlus/`, and restarts.
 
 > **Upgrading from BotManager.Plugin or CSInventory.Plugin?** Update the `PluginsUpdateList` key from the old plugin names to `ASFPlus`, and reinstall as `plugins/ASFPlus/`. The `/Api/BotManager` endpoints and `SendCSItems` config behave exactly as before.
 
