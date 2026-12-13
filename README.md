@@ -11,6 +11,7 @@ A plugin for [ArchiSteamFarm](https://github.com/JustArchiNET/ArchiSteamFarm) th
 - **Explicit state logging** so you can confirm forwarding is on or off at a glance.
 - **Badge crafting command**: craft all of a bot's craftable Steam badges for 100 XP each and profile level-ups.
 - **Profile privacy commands**: set a bot's Inventory or Game Details privacy to Public or Private so their inventories can be viewed publicly.
+- **Friend invite command**: invite a numeric SteamID as a Steam friend from a bot (useful before trade offers).
 - **Automatic updates** via GitHub releases.
 
 ## Installation
@@ -185,7 +186,7 @@ When CS items appear in a bot's inventory, the plugin sends a trade offer contai
 - **Startup**: when a bot finishes logging on, the plugin does a one-time scan of its CS inventory and forwards any items found. Reconnects do not re-trigger the scan.
 - **Trade results**: after a bot processes a trade offer, any CS items it received are forwarded.
 
-If the bot's master is the bot itself, or no master is configured, the plugin logs a warning and skips the trade. If `SendInventory` fails, the plugin logs the error and does not retry.
+If the bot's master is the bot itself, or no master is configured, the plugin logs a warning and skips the trade. Items explicitly reported as non-tradable are excluded from the offer and logged (if none remain tradable, no offer is sent). If `SendInventory` fails, the plugin logs the error and does not retry.
 
 ## Badge crafting
 
