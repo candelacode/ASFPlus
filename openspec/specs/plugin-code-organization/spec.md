@@ -65,6 +65,8 @@ The system SHALL provide a `BotManagementService` class that encapsulates the bo
 #### Scenario: Enable and disable operate on config archives
 - **WHEN** the service enables a bot, it extracts its zip archive to the config directory and deletes the archive
 - **AND** when it disables a bot, it archives the bot's config files and removes the originals
+- **THEN** the enabled bot's config files are present in the config directory with no archive remaining
+- **AND** the disabled bot's archive is present in the config directory with the original config files removed
 
 #### Scenario: Status queries read config directory state
 - **WHEN** the service lists bots or checks a bot's enabled state

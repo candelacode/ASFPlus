@@ -38,7 +38,7 @@ The system SHALL respond to the `SETINVPRIVACY`/`INVPRIVACY` command sent to a b
 - **AND** changes no privacy setting
 
 ### Requirement: Set Game Details privacy command
-The system SHALL respond to the `SETGAMEDETAILSPRIVACY`/`GAMEDETAILSPRIVACY` command sent to a bot with a target bot name and a `public` or `private` value, setting the target bot's Steam Game Details (owned games) privacy setting to the requested value while leaving all other privacy settings unchanged. The command SHALL accept the current supported representations of Steam's settings response. If the current settings cannot be reliably obtained or interpreted, the system SHALL fail closed, report that the current settings could not be read, and SHALL NOT submit a privacy change.
+The system SHALL respond to the `SETGAMEDETAILSPRIVACY`/`GAMEDETAILSPRIVACY` command sent to a bot with a target bot name and a `public` or `private` value, setting the target bot's Steam Game Details (owned games) privacy setting to the requested value while leaving all other privacy settings unchanged.
 
 #### Scenario: Set game details public
 - **WHEN** a user with Master access sends `SETGAMEDETAILSPRIVACY bot1 public`
@@ -70,16 +70,6 @@ The system SHALL respond to the `SETGAMEDETAILSPRIVACY`/`GAMEDETAILSPRIVACY` com
 - **THEN** the plugin responds with an error or usage message
 - **AND** changes no privacy setting
 
-#### Scenario: Current settings response uses a supported representation
-- **WHEN** the command reads current settings represented by the supported Steam form, including selected options or checked inputs
-- **THEN** the system interprets all required privacy values and comment permission correctly
-- **AND** submits the requested change without overwriting unrelated values
-
-#### Scenario: Current settings cannot be read
-- **WHEN** Steam's settings request fails, returns no usable content, or omits or changes a required value beyond the supported representations
-- **THEN** the plugin responds that it failed to read current privacy settings
-- **AND** does not submit a privacy change
-
 #### Scenario: Steam rejects the privacy change
 - **WHEN** the current settings are read successfully but Steam rejects the submitted change
 - **THEN** the plugin responds that changing Game Details privacy failed
@@ -96,6 +86,19 @@ The system SHALL respond to the `SETGAMEDETAILSPRIVACY`/`GAMEDETAILSPRIVACY` com
 - **AND** `bot1`'s current Profile privacy is Public
 - **THEN** the plugin sets `bot1`'s Game Details privacy to Private
 - **AND** does not change `bot1`'s Profile privacy
+
+### Requirement: Game Details settings read fail-closed
+The command SHALL accept the current supported representations of Steam's settings response. If the current settings cannot be reliably obtained or interpreted, the system SHALL fail closed, report that the current settings could not be read, and SHALL NOT submit a privacy change.
+
+#### Scenario: Current settings response uses a supported representation
+- **WHEN** the command reads current settings represented by the supported Steam form, including selected options or checked inputs
+- **THEN** the system interprets all required privacy values and comment permission correctly
+- **AND** submits the requested change without overwriting unrelated values
+
+#### Scenario: Current settings cannot be read
+- **WHEN** Steam's settings request fails, returns no usable content, or omits or changes a required value beyond the supported representations
+- **THEN** the plugin responds that it failed to read current privacy settings
+- **AND** does not submit a privacy change
 
 ### Requirement: Preserve other privacy settings
 When the Inventory or Game Details privacy is changed, the system SHALL NOT alter any other Steam privacy setting (Profile, Playtime, Friends List, Inventory Gifts, or comment permission).
