@@ -1,6 +1,6 @@
 ## Context
 
-See `proposal.md` for motivation. Current state: `ASFPlus/ASFPlus.cs:32` declares `RepositoryName => "candelacode/ASFPlus"`, so ASF stable-channel update checks GET `/repos/candelacode/ASFPlus/releases/latest`, which 404s (verified in the operator's ASF log: `NotFound` after 5 retries). The git remote is `github.com/jcarloscandela/ASFPlus.git`, tags `v1.0.0.0`…`v1.0.5.0` and releases live there. `<Version>` is `1.0.5.0`. The `publish.yml` release job runs only on `refs/tags/*` with `immutableCreate: true`, and uses `makeLatest: false` — so the GitHub `Latest` pointer must be moved manually after release (as done for `v1.0.5.0`). See `specs/github-autoupdate/spec.md` for the corrected contract.
+See `proposal.md` for motivation. Current state: `ASFPlus/ASFPlus.cs:32` declares a stale `RepositoryName`, so ASF stable-channel update checks GET the wrong `/repos/.../releases/latest`, which 404s (verified in the operator's ASF log: `NotFound` after 5 retries). The canonical repository is `github.com/candelacode/ASFPlus`; tags `v1.0.0.0`…`v1.0.5.0` and releases live there. `<Version>` is `1.0.5.0`. The `publish.yml` release job runs only on `refs/tags/*` with `immutableCreate: true`, and uses `makeLatest: false` — so the GitHub `Latest` pointer must be moved manually after release (as done for `v1.0.5.0`). See `specs/github-autoupdate/spec.md` for the corrected contract.
 
 ## Goals / Non-Goals
 
@@ -27,7 +27,7 @@ Requested version, consistent with the repo's per-release third-segment conventi
 
 ### Override package URLs explicitly, keep Authors/Company
 
-`PackageProjectUrl`/`RepositoryUrl` derive from `$(Company)` = `candelacode`, producing dead links. Override those two properties to `github.com/jcarloscandela/ASFPlus` but leave `Authors`/`Company` (and therefore `Copyright`) untouched — renaming the publisher identity is a separate decision with NuGet-authorship implications. Alternative of changing `Company` to `jcarloscandela` rejected for that reason.
+`PackageProjectUrl`/`RepositoryUrl` must be pinned explicitly to the canonical `github.com/candelacode/ASFPlus` instead of being derived, but leave `Authors`/`Company` (and therefore `Copyright`) untouched — renaming the publisher identity is a separate decision with NuGet-authorship implications.
 
 ### Push commit → verify CI → push tag → mark Latest
 
@@ -37,7 +37,7 @@ Same proven sequence as `v1.0.5.0`: the non-tag build validates first (immutable
 
 - [Installs on ≤1.0.5.0 can never self-heal] → They query the nonexistent repo; operators must manually install `v1.0.6.0` once. Call this out in the release notes/operator comms.
 - [Immutable release from a bad build] → Mitigation: local build + test run and green CI before tagging; fallback is delete tag + release and re-tag.
-- [A stale `candelacode` reference is missed] → Mitigation: repo-wide grep for `candelacode` after the edits; remaining hits must be justifiable (e.g., `Authors`/`Company` identity, archived planning docs).
+- [A stale repository reference is missed] → Mitigation: repo-wide grep for repository URLs after the edits; remaining hits must be justifiable (e.g., `Authors`/`Company` identity, archived planning docs).
 
 ## Migration Plan
 

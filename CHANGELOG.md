@@ -1,28 +1,28 @@
-# Registro de cambios
+# Changelog
 
-Todos los cambios notables de este proyecto se documentarán en este archivo.
+All notable changes to this project will be documented in this file.
 
-El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
-y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
 ## [1.0.0.1] - 2026-12-13
 
-### Corregido
-- Los items explícitamente no-tradeables se excluyen de las ofertas de forwarding y se registran en el log. Si no queda ningún item tradeable, no se envía oferta. Evita el error `(26)` de Steam que tumbaba la oferta entera cuando un solo item no era tradeable.
+### Fixed
+- Items explicitly reported as non-tradable are excluded from forwarding trade offers and logged. When no tradable item remains, no offer is sent. This avoids Steam error `(26)`, which used to fail the entire offer when a single item was not tradable.
 
 ## [1.0.0.0] - 2026-12-13
 
-### Añadido
-- Lanzamiento público inicial bajo `candelacode/ASFPlus`.
-- API REST de gestión de bots (`/Api/BotManager`): activar, desactivar, consultar estado y listar bots.
-- API de configuración de bots (`/Api/BotConfig`): plantillas, creación desde plantilla, estado (`Configured`/`Zipped`/`NotConfigured`, sin rutas del servidor), inspección y actualización de preferencias de level-up.
-- Forwarding de items de CS al master: scan al iniciar sesión y tras trade offers, opt-in por `SendCSItems`.
-- Comando `CRAFTBADGE` (alias `CRAFTBADGES`, `CB`): craftea badges crafteables.
-- Comandos `SETINVPRIVACY`/`INVPRIVACY` y `SETGAMEDETAILSPRIVACY`/`GAMEDETAILSPRIVACY`: privacidad de inventario y detalles de juego.
-- Comando `ADDFRIEND`: invita un SteamID como amigo desde un bot.
-- Auto-actualización vía GitHub releases (assets `ASFPlus-V7.zip`/`ASFPlus-V6.zip`).
+### Added
+- Initial release.
+- Bot management REST API (`/Api/BotManager`): enable, disable, enabled-state check, and bot status listing.
+- Bot config API (`/Api/BotConfig`): templates, creation from template, status (`Configured`/`Zipped`/`NotConfigured`, no server paths exposed), level-up config inspection, and level-up preference updates.
+- CS item forwarding to the master account: logon-time inventory scan and post-trade-offer forwarding, opt-in via `SendCSItems`.
+- `CRAFTBADGE` command (aliases `CRAFTBADGES`, `CB`): crafts craftable badges.
+- `SETINVPRIVACY`/`INVPRIVACY` and `SETGAMEDETAILSPRIVACY`/`GAMEDETAILSPRIVACY` commands: inventory and game-details privacy.
+- `ADDFRIEND` command: invites a numeric SteamID as a friend from a bot.
+- Automatic updates via GitHub releases (`ASFPlus-V7.zip`/`ASFPlus-V6.zip` assets).
 
 [Unreleased]: https://github.com/candelacode/ASFPlus/compare/v1.0.0.1...HEAD
 [1.0.0.1]: https://github.com/candelacode/ASFPlus/compare/v1.0.0.0...v1.0.0.1

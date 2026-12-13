@@ -5,12 +5,12 @@ The plugin SHALL implement `IGitHubPluginUpdates` and declare its `RepositoryNam
 
 #### Scenario: Plugin declares RepositoryName
 - **WHEN** ASF inspects the plugin at startup
-- **THEN** `RepositoryName` returns `"jcarloscandela/ASFPlus"`
+- **THEN** `RepositoryName` returns `"candelacode/ASFPlus"`
 - **AND** ASF recognizes the plugin as supporting GitHub-based updates
 
 #### Scenario: Update check reaches the real repository
 - **WHEN** ASF checks for a plugin update against `RepositoryName`
-- **THEN** the request targets `https://api.github.com/repos/jcarloscandela/ASFPlus/releases/latest`
+- **THEN** the request targets `https://api.github.com/repos/candelacode/ASFPlus/releases/latest`
 - **AND** the check resolves the latest release instead of failing with `NotFound`
 
 ### Requirement: Plugin binary version matches tag
