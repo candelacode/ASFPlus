@@ -1,0 +1,29 @@
+## MODIFIED Requirements
+
+### Requirement: Version matches assembly version
+The plugin's `Version` property SHALL return the assembly version, which MUST match the GitHub release tag used for publishing updates.
+
+#### Scenario: Version is derived from assembly
+- **WHEN** ASF queries the plugin's `Version` property
+- **THEN** it returns `typeof(ASFPlus).Assembly.GetName().Version`
+- **AND** the value matches the `<Version>` in `Directory.Build.props`
+
+### Requirement: Release artifact is a zip file
+Each GitHub release SHALL include a `.zip` file named `ASFPlus.zip` containing the compiled plugin DLL in the root directory.
+
+#### Scenario: Zip contains plugin DLL at root
+- **WHEN** a release is created via CI
+- **THEN** the release asset `ASFPlus.zip` is attached
+- **AND** the zip contains `ASFPlus.dll` in its root directory
+
+#### Scenario: No zip means no update
+- **WHEN** a release exists but has no zip asset
+- **THEN** ASF resolves that no update is available for that release
+
+### Requirement: Plugin binary version matches tag
+The DLL produced from a tagged commit SHALL present a `Version` matching the tag (e.g., `1.2.3.4` for tag `v1.2.3.4`).
+
+#### Scenario: Built from v1.0.1.0 tag
+- **WHEN** CI builds from tag `v1.0.1.0`
+- **THEN** `ASFPlus.dll` reports `Version` as `1.0.1.0`
+- **AND** ASF can successfully update from a previous version

@@ -1,0 +1,68 @@
+# Friend Invite Specification
+
+## Purpose
+
+Defines the friend-invite command that lets a bot send a Steam friend invite to a numeric SteamID (in particular the steam-cards-bot account), so later trade offers are not rejected for missing friendship. Already-friends targets short-circuit to success without a duplicate invite.
+
+## Requirements
+
+### Requirement: Add friend command
+The plugin SHALL respond to the `ADDFRIEND` command sent to a bot with a target bot name and a numeric SteamID, causing the target bot to invite that SteamID as a Steam friend. Example: `ADDFRIEND TestBot 76561198000000042` makes `TestBot` invite `76561198000000042`.
+
+#### Scenario: Invite sent to non-friend
+- **WHEN** a user with Master access sends `ADDFRIEND <botName> <steamId>` to a connected bot
+- **AND** the named bot exists and the SteamID is neither itself nor already a friend (or pending invite)
+- **THEN** the plugin sends exactly one friend invite to that SteamID
+- **AND** responds `<bot> OK`
+
+#### Scenario: Already friends short-circuits
+- **WHEN** a user with Master access sends `ADDFRIEND <botName> <steamId>`
+- **AND** the SteamID is already a friend of the bot or an invite is already pending
+- **THEN** the plugin sends no new invite
+- **AND** responds `<bot> OK (already friends)`
+
+#### Scenario: Bot is not connected
+- **WHEN** the `ADDFRIEND` command targets a bot that is not connected and logged on
+- **THEN** the plugin responds `<bot> Bot is not connected.`
+- **AND** sends no invite
+
+#### Scenario: Unknown target bot
+- **WHEN** the `ADDFRIEND` command names a bot that does not exist
+- **THEN** the plugin responds `<bot> Bot not found.`
+- **AND** sends no invite
+
+#### Scenario: Malformed arguments
+- **WHEN** a user sends `ADDFRIEND` with a missing bot name, a missing SteamID, a non-numeric SteamID, or zero as the SteamID
+- **THEN** the plugin responds `<bot> Usage: ADDFRIEND <botName> <steamId>`
+- **AND** sends no invite
+
+#### Scenario: Self-invite rejected
+- **WHEN** the requested SteamID equals the target bot's own SteamID
+- **THEN** the plugin responds `<bot> Error: Cannot add itself as a friend.`
+- **AND** sends no invite
+
+#### Scenario: Invite dispatch failure
+- **WHEN** the Steam friend invite cannot be dispatched
+- **THEN** the plugin responds `<bot> Error: <reason>` naming the cause
+- **AND** never reports `OK` for a failed invite
+
+#### Scenario: Insufficient access
+- **WHEN** a user without Master access sends `ADDFRIEND`
+- **THEN** the plugin does not execute the invite
+- **AND** ASF rejects the command as unauthorized
+
+### Requirement: Machine-readable reply contract for automation
+
+Every reply SHALL be prefixed with the target bot name in angle brackets (`<bot> ...`) so callers can detect bot-name mismatches. Success SHALL be detectable by the `OK` marker without an `Error:` marker (matched case-insensitively), covering both `<bot> OK` and `<bot> OK (already friends)`. Failure SHALL be detectable by the `Error:` prefix (matched case-insensitively). The contract SHALL remain human-readable for manual ASF command use.
+
+#### Scenario: Caller detects success
+- **WHEN** steam-tools receives a reply containing `OK` and no `Error:`
+- **THEN** it treats the friend-invite step as successful
+
+#### Scenario: Caller detects already-friends success
+- **WHEN** steam-tools receives `<bot> OK (already friends)`
+- **THEN** it treats the friend-invite step as successful and records that no new invite was sent
+
+#### Scenario: Caller detects failure
+- **WHEN** steam-tools receives a reply containing `Error:`
+- **THEN** it fails the friend-invite step with the text after `Error:` as the reason

@@ -1,0 +1,131 @@
+# Badge Crafting Specification
+
+## Purpose
+
+Defines the badge-crafting command that lets a bot craft its craftable Steam badges, granting 100 XP per badge and enabling Steam profile level-ups.
+
+## Requirements
+
+### Requirement: Craft all craftable badges command
+The plugin SHALL respond to the `CRAFTBADGE`/`CRAFTBADGES`/`CB` command sent to a bot, causing it to craft every Steam badge it is able to craft. The command SHALL accept a leading bot-name argument (`CRAFTBADGES <botName> [count]`) following the same convention as `ADDFRIEND`, `redeem`, and the privacy commands; the target bot is resolved from that name. When `args[1]` parses as a positive integer, the command SHALL treat it as the badge count for the bot that received the command (bare-count form, e.g. typed manually in the bot's own chat).
+
+#### Scenario: Bot-name-first form crafts for the named bot
+- **WHEN** a user with Master access sends `CRAFTBADGES <botName>` (command received by any connected bot)
+- **AND** the named bot exists, is connected, and has craftable badges
+- **THEN** the plugin crafts every craftable badge of the named bot
+- **AND** responds `<namedBot> Crafted <success>/<total> badge(s) successfully.`
+
+#### Scenario: Unknown bot name in craft command
+- **WHEN** a user with Master access sends `CRAFTBADGES <unknownBot>`
+- **THEN** the plugin responds `<bot> Bot not found.` (using the receiving bot's name prefix)
+- **AND** crafts no badges
+
+#### Scenario: Bot is connected and has craftable badges
+- **WHEN** a user with Master access sends `CRAFTBADGE` (or `CB`) to a connected bot
+- **AND** the bot has at least one craftable badge
+- **THEN** the plugin fetches the bot's craftable badges from its Steam Community badges page
+- **AND** crafts each craftable badge (normal and foil variants as available)
+- **AND** reports how many badges were crafted successfully
+
+#### Scenario: Bot has no craftable badges
+- **WHEN** a user with Master access sends `CRAFTBADGE` to a connected bot
+- **AND** the bot has no craftable badges
+- **THEN** the plugin responds `<bot> Error: No craftable badges found.`
+
+#### Scenario: Bot is not connected
+- **WHEN** the `CRAFTBADGE` command is sent to a bot that is not connected and logged on
+- **THEN** the plugin responds `<bot> Error: Bot is not connected.`
+- **AND** does not attempt to fetch or craft any badges
+
+#### Scenario: Network error during badge fetch
+- **WHEN** the plugin cannot fetch the bot's craftable badges page (network failure)
+- **THEN** the plugin responds `<bot> Error: Failed to fetch craftable badges (network error).`
+- **AND** does not attempt to craft any badges
+
+#### Scenario: Insufficient access
+- **WHEN** a user without Master access sends `CRAFTBADGE`
+- **THEN** the plugin does not execute the craft
+- **AND** ASF rejects the command as unauthorized
+
+### Requirement: Craft badge grants XP and can level up
+Crafting each badge SHALL grant 100 XP to the bot's Steam profile, which may cause the profile to level up as a result of the crafted badge(s).
+
+#### Scenario: Single badge crafted grants XP
+- **WHEN** the plugin successfully crafts one badge
+- **THEN** the bot's Steam profile gains 100 XP from that badge
+
+#### Scenario: Crafting enough badges levels up the profile
+- **WHEN** the plugin crafts enough badges that the accumulated XP crosses the next profile level threshold
+- **THEN** the bot's Steam profile levels up
+
+### Requirement: Craft failure does not halt remaining badges
+A failed craft attempt for one badge SHALL NOT prevent the plugin from attempting the remaining craftable badges.
+
+#### Scenario: One craft fails among many
+- **WHEN** crafting multiple badges and one craft request fails
+- **THEN** the plugin continues crafting the other badges
+- **AND** the final response reports only the successfully crafted count
+
+### Requirement: Report craft results
+The plugin SHALL report the outcome of the badge-crafting command to the user who invoked it, using the machine-readable reply contract: success replies look like `<bot> Crafted <success>/<total> badge(s) successfully.`, and every failure reply looks like `<bot> Error: <reason>`.
+
+#### Scenario: Partial success reported
+- **WHEN** some but not all craftable badges were crafted successfully
+- **THEN** the plugin reports `Crafted <success>/<total>` with the successful count out of the total attempted
+
+### Requirement: Optional craft count parameter
+The `CRAFTBADGE`/`CRAFTBADGES`/`CB` command SHALL accept an optional positive integer count argument. In bot-name-first form the count is `args[2]` (`CRAFTBADGES <botName> <count>`); in bare form it is `args[1]` (`CRAFTBADGE <count>`). A non-numeric `args[1]` SHALL always be treated as a bot name (never as an invalid count). When a count is provided, the plugin SHALL craft at most that many craftable badges; when no count is provided, the plugin SHALL craft every craftable badge (existing behavior).
+
+#### Scenario: Bot-name-first form with count
+- **WHEN** a user with Master access sends `CRAFTBADGES <botName> 2`
+- **AND** the named bot has at least 2 craftable badges
+- **THEN** the plugin crafts at most 2 badges of the named bot
+
+#### Scenario: No count crafts all badges
+- **WHEN** a user with Master access sends `CRAFTBADGE` to a connected bot without an additional count argument
+- **AND** the bot has craftable badges
+- **THEN** the plugin crafts every craftable badge
+
+#### Scenario: Count limits the number of badges crafted
+- **WHEN** a user with Master access sends `CRAFTBADGE 2` to a connected bot
+- **AND** the bot has at least 2 craftable badges
+- **THEN** the plugin crafts at most 2 badges
+
+#### Scenario: Count exceeds available badges
+- **WHEN** a user with Master access sends `CRAFTBADGE 10` to a connected bot
+- **AND** the bot has fewer than 10 craftable badges
+- **THEN** the plugin crafts all available craftable badges and reports the actual number crafted
+
+#### Scenario: Invalid count
+- **WHEN** a user with Master access sends `CRAFTBADGE 0` or `CRAFTBADGE -1` to a connected bot
+- **THEN** the plugin responds `<bot> Error: Invalid badge count.`
+- **AND** crafts no badges
+
+#### Scenario: Non-numeric first argument is a bot name, not an invalid count
+- **WHEN** a user with Master access sends `CRAFTBADGE abc` and no bot named `abc` exists
+- **THEN** the plugin responds `<bot> Bot not found.`
+- **AND** crafts no badges
+
+#### Scenario: Invalid count in bot-name-first form
+- **WHEN** a user with Master access sends `CRAFTBADGES <botName> 0` or `CRAFTBADGES <botName> -1`
+- **THEN** the plugin responds `<bot> Error: Invalid badge count.`
+- **AND** crafts no badges
+
+#### Scenario: Count with no craftable badges
+- **WHEN** a user with Master access sends a `CRAFTBADGE` command with a count to a connected bot
+- **AND** the bot has no craftable badges
+- **THEN** the plugin responds `<bot> Error: No craftable badges found.`
+
+### Requirement: Machine-readable reply contract for automation
+
+Every reply SHALL be prefixed with the target bot name in angle brackets (`<bot> ...`) so callers can detect bot-name mismatches. Success SHALL be detectable by the `Crafted <success>/<total>` marker; failure SHALL be detectable by the `Error:` prefix (matched case-insensitively). The contract SHALL remain human-readable for manual ASF command use.
+
+#### Scenario: Caller detects success
+
+- **WHEN** steam-tools receives a reply containing `Crafted <success>/<total>`
+- **THEN** it treats the craft step as successful and records the counts
+
+#### Scenario: Caller detects failure
+
+- **WHEN** steam-tools receives a reply containing `Error:`
+- **THEN** it fails the craft step with the text after `Error:` as the reason
