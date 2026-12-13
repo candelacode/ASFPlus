@@ -22,9 +22,11 @@ submodule with its own `AGENTS.md`: do not edit submodule internals.
 
 Every version bump, modification, or fix MUST update `CHANGELOG.md`:
 
-- Format follows [Keep a Changelog (ES)](https://keepachangelog.com/es-ES/1.0.0/):
-  `## [X.Y.Z] - YYYY-MM-DD` with `### Añadido/Cambiado/Obsoleto/Eliminado/Corregido/Seguridad`
-  sections, plus an `[Unreleased]` section on top and compare links at the bottom.
+- Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/):
+  `## [X.Y.Z] - YYYY-MM-DD` with `### Added/Changed/Deprecated/Removed/Fixed/Security`
+  sections and compare links at the bottom. There is NO `[Unreleased]` section:
+  this repo works on a single `main` branch and every version bump is published,
+  so each release gets its section directly.
 - The `Version` in `Directory.Build.props`, the git tag (`vX.Y.Z`), and the
   `CHANGELOG.md` entry MUST match.
 - GitHub releases MUST reflect the changelog: the release body for `vX.Y.Z`
