@@ -32,4 +32,22 @@ internal static class CSItemUtilities {
 
 		return items.Where(item => item.AppID == CSAppID).ToHashSet();
 	}
+
+	internal static (HashSet<Asset> Tradable, int SkippedCount) SplitTradableItems(IEnumerable<Asset> items) {
+		ArgumentNullException.ThrowIfNull(items);
+
+		var tradable = new HashSet<Asset>();
+		int skippedCount = 0;
+
+		foreach (Asset item in items) {
+			if (item.Description is { Tradable: false }) {
+				skippedCount++;
+				continue;
+			}
+
+			tradable.Add(item);
+		}
+
+		return (tradable, skippedCount);
+	}
 }

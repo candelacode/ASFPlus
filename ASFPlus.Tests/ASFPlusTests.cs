@@ -80,6 +80,65 @@ public sealed class ASFPlusTests {
 		Assert.Empty(result);
 	}
 
+	private static Asset TradableAsset(ulong classID)
+		=> new(CSAppID, CSContextID, classID, 1, new ArchiSteamFarm.Steam.Data.InventoryDescription(CSAppID, classID, tradable: true));
+
+	private static Asset NonTradableAsset(ulong classID)
+		=> new(CSAppID, CSContextID, classID, 1, new ArchiSteamFarm.Steam.Data.InventoryDescription(CSAppID, classID, tradable: false));
+
+	private static Asset UndescribedAsset(ulong classID)
+		=> new(CSAppID, CSContextID, classID, 1);
+
+	[Fact]
+	public void SplitTradableItems_KeepsTradableItems() {
+		var items = new List<Asset> { TradableAsset(1), TradableAsset(2) };
+
+		var (tradable, skippedCount) = CSItemUtilities.SplitTradableItems(items);
+
+		Assert.Equal(2, tradable.Count);
+		Assert.Equal(0, skippedCount);
+	}
+
+	[Fact]
+	public void SplitTradableItems_ExcludesExplicitlyNonTradableItems() {
+		var items = new List<Asset> { TradableAsset(1), NonTradableAsset(2), NonTradableAsset(3) };
+
+		var (tradable, skippedCount) = CSItemUtilities.SplitTradableItems(items);
+
+		Assert.Single(tradable);
+		Assert.Equal(2, skippedCount);
+		Assert.DoesNotContain(items[1], tradable);
+	}
+
+	[Fact]
+	public void SplitTradableItems_KeepsItemsWithoutDescription() {
+		var items = new List<Asset> { UndescribedAsset(1), NonTradableAsset(2) };
+
+		var (tradable, skippedCount) = CSItemUtilities.SplitTradableItems(items);
+
+		Assert.Single(tradable);
+		Assert.Equal(1, skippedCount);
+		Assert.Contains(items[0], tradable);
+	}
+
+	[Fact]
+	public void SplitTradableItems_EmptyCollection_ReturnsEmptyAndZeroSkipped() {
+		var (tradable, skippedCount) = CSItemUtilities.SplitTradableItems([]);
+
+		Assert.Empty(tradable);
+		Assert.Equal(0, skippedCount);
+	}
+
+	[Fact]
+	public void SplitTradableItems_AllNonTradable_ReturnsEmptyWithFullSkippedCount() {
+		var items = new List<Asset> { NonTradableAsset(1), NonTradableAsset(2) };
+
+		var (tradable, skippedCount) = CSItemUtilities.SplitTradableItems(items);
+
+		Assert.Empty(tradable);
+		Assert.Equal(2, skippedCount);
+	}
+
 	[Fact]
 	public void EvaluateMasterForForwarding_NoMaster_ReturnsNoMaster() {
 		var decision = CSItemUtilities.EvaluateMasterForForwarding(0, 76561198000000001);

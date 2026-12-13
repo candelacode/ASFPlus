@@ -31,7 +31,18 @@ internal static class CSItemForwarder {
 			return;
 		}
 
-		var result = await bot.Actions.SendInventory(csItems, masterSteamID).ConfigureAwait(false);
+		(HashSet<Asset> tradableItems, int skippedCount) = CSItemUtilities.SplitTradableItems(csItems);
+
+		if (skippedCount > 0) {
+			bot.ArchiLogger.LogGenericInfo($"{bot.BotName}: Skipped {skippedCount} non-tradable CS item(s).");
+		}
+
+		if (tradableItems.Count == 0) {
+			bot.ArchiLogger.LogGenericWarning($"{bot.BotName}: No tradable CS items to forward, skipping trade offer.");
+			return;
+		}
+
+		var result = await bot.Actions.SendInventory(tradableItems, masterSteamID).ConfigureAwait(false);
 
 		if (result.Success) {
 			bot.ArchiLogger.LogGenericInfo($"{bot.BotName}: CS items forwarded to {masterSteamID} successfully.");
