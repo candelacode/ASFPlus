@@ -36,15 +36,15 @@ public sealed class BadgeCraftingHtmlParserTests {
 		var result = BadgeCraftingHtmlParser.ParseCraftableBadgeDict(Parse(NormalBadgeHtml));
 
 		Assert.NotNull(result);
-		Assert.Equal(3, result[730]);
+		Assert.Equal(3, result[(730, false)]);
 	}
 
 	[Fact]
-	public void Parse_CraftableFoilBadge_ReturnsNegativeLevel() {
+	public void Parse_CraftableFoilBadge_ReturnsFoilTargetWithPositiveLevel() {
 		var result = BadgeCraftingHtmlParser.ParseCraftableBadgeDict(Parse(FoilBadgeHtml));
 
 		Assert.NotNull(result);
-		Assert.Equal(-2, result[730]);
+		Assert.Equal(2, result[(730, true)]);
 	}
 
 	[Fact]
@@ -71,7 +71,7 @@ public sealed class BadgeCraftingHtmlParserTests {
 	}
 
 	[Fact]
-	public void Parse_MultipleBadges_ReturnsAllAppIds() {
+	public void Parse_MultipleBadges_ReturnsAllTargets() {
 		const string html = """
 			<div class="badge_row is_link">
 				<a class="badge_craft_button" href="https://steamcommunity.com/profiles/1/gamecards/730/"></a>
@@ -87,7 +87,28 @@ public sealed class BadgeCraftingHtmlParserTests {
 
 		Assert.NotNull(result);
 		Assert.Equal(2, result.Count);
-		Assert.Equal(3, result[730]);
-		Assert.Equal(1, result[440]);
+		Assert.Equal(3, result[(730, false)]);
+		Assert.Equal(1, result[(440, false)]);
+	}
+
+	[Fact]
+	public void Parse_SameGameNormalAndFoil_ReturnsBothTargets() {
+		const string html = """
+			<div class="badge_row is_link">
+				<a class="badge_craft_button" href="https://steamcommunity.com/profiles/1/gamecards/730/"></a>
+				<div class="badge_info_description"><div></div><div>Level 3</div></div>
+			</div>
+			<div class="badge_row is_link">
+				<a class="badge_craft_button" href="https://steamcommunity.com/profiles/1/gamecards/730/?border=1"></a>
+				<div class="badge_info_description"><div></div><div>Level 1</div></div>
+			</div>
+			""";
+
+		var result = BadgeCraftingHtmlParser.ParseCraftableBadgeDict(Parse(html));
+
+		Assert.NotNull(result);
+		Assert.Equal(2, result.Count);
+		Assert.Equal(3, result[(730, false)]);
+		Assert.Equal(1, result[(730, true)]);
 	}
 }

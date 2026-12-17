@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using ArchiSteamFarm.Steam;
 using ArchiSteamFarm.Steam.Integration;
@@ -11,7 +12,7 @@ namespace ASFPlus;
 internal static class BadgeCraftingWebRequest {
 	private static Uri SteamCommunityURL => ArchiWebHandler.SteamCommunityURL;
 
-	internal static async Task<Dictionary<int, int>?> FetchCraftableBadgeDict(Bot bot) {
+	internal static async Task<Dictionary<(int AppId, bool Foil), int>?> FetchCraftableBadgeDict(Bot bot) {
 		ArgumentNullException.ThrowIfNull(bot);
 
 		string? profileLink = await bot.ArchiWebHandler.GetAbsoluteProfileURL().ConfigureAwait(false);
@@ -43,12 +44,26 @@ internal static class BadgeCraftingWebRequest {
 			{ "levels", level.ToString(System.Globalization.CultureInfo.InvariantCulture) }
 		};
 
-		ObjectResponse<BaseResultResponse>? response = await bot.ArchiWebHandler.UrlPostToJsonObjectWithSession<BaseResultResponse>(request, data: data, referer: referer).ConfigureAwait(false);
+		ObjectResponse<CraftBadgeResponse>? response = await bot.ArchiWebHandler.UrlPostToJsonObjectWithSession<CraftBadgeResponse>(request, data: data, referer: referer).ConfigureAwait(false);
 
-		return response?.Content?.Result == EResult.OK;
+		return IsCraftSuccess(response?.Content);
 	}
 
-	private sealed record BaseResultResponse {
-		public EResult Result { get; init; }
+	internal static bool IsCraftSuccess(CraftBadgeResponse? response) {
+		if (response == null) {
+			return false;
+		}
+
+		EResult? result = response.Success ?? response.Result;
+
+		return result == EResult.OK;
+	}
+
+	internal sealed record CraftBadgeResponse {
+		[JsonPropertyName("success")]
+		public EResult? Success { get; init; }
+
+		[JsonPropertyName("result")]
+		public EResult? Result { get; init; }
 	}
 }

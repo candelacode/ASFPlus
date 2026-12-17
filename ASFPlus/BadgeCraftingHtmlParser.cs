@@ -18,8 +18,8 @@ internal static partial class BadgeCraftingHtmlParser {
 	[GeneratedRegex(@"(\d)[^,]*,?")]
 	private static partial Regex MatchLevel();
 
-	// Returns a map of appId -> level. A negative level denotes a foil badge.
-	internal static Dictionary<int, int>? ParseCraftableBadgeDict(IDocument? document) {
+	// Returns a map of (appId, foil) -> current level for every craftable badge variant.
+	internal static Dictionary<(int AppId, bool Foil), int>? ParseCraftableBadgeDict(IDocument? document) {
 		if (document == null) {
 			return null;
 		}
@@ -29,7 +29,7 @@ internal static partial class BadgeCraftingHtmlParser {
 			return null;
 		}
 
-		var result = new Dictionary<int, int>();
+		var result = new Dictionary<(int AppId, bool Foil), int>();
 		var appIdRegex = MatchBadgeAppId();
 		var levelRegex = MatchLevel();
 
@@ -56,7 +56,7 @@ internal static partial class BadgeCraftingHtmlParser {
 				}
 			}
 
-			result.Add(appId, foil ? -level : level);
+			result[(appId, foil)] = level;
 		}
 
 		return result;

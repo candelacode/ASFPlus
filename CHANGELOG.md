@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.0.0.2] - 2026-12-17
+
+### Fixed
+- `CRAFTBADGE`/`CRAFTBADGES`/`CB` now reads Steam's `success` result so reported crafted counts match confirmed crafts, repeats crafts for the same game up to its remaining badge levels (normal up to level 5, foil once), and treats normal and foil badges of the same game as distinct targets.
+
 ## [1.0.0.1] - 2026-12-13
 
 ### Fixed
@@ -22,5 +27,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - `ADDFRIEND` command: invites a numeric SteamID as a friend from a bot.
 - Automatic updates via GitHub releases (`ASFPlus-V7.zip`/`ASFPlus-V6.zip` assets).
 
+[1.0.0.2]: https://github.com/candelacode/ASFPlus/compare/v1.0.0.1...v1.0.0.2
 [1.0.0.1]: https://github.com/candelacode/ASFPlus/compare/v1.0.0.0...v1.0.0.1
 [1.0.0.0]: https://github.com/candelacode/ASFPlus/releases/tag/v1.0.0.0
