@@ -127,7 +127,20 @@ public sealed class FriendInviteCommandTests {
 	}
 
 	[Fact]
-	public void FormatNotConnected_ReportsDisconnectedBot() {
-		Assert.Equal("<TestBot> Bot is not connected.", FriendInviteCommand.FormatNotConnected("TestBot"));
+	public void FormatBotNotLoaded_NamesRequestedBotWithErrorMarker() {
+		string result = FriendInviteCommand.FormatBotNotLoaded("TestBot");
+
+		Assert.Equal("<TestBot> Error: Bot not found (not loaded in ASF; it may be disabled).", result);
+		Assert.True(FriendInviteCommand.IsErrorReply(result));
+		Assert.False(FriendInviteCommand.IsSuccessReply(result));
+	}
+
+	[Fact]
+	public void FormatNotConnected_ReportsDisconnectedBotAsError() {
+		string result = FriendInviteCommand.FormatNotConnected("TestBot");
+
+		Assert.Equal("<TestBot> Error: Bot is not connected.", result);
+		Assert.True(FriendInviteCommand.IsErrorReply(result));
+		Assert.False(FriendInviteCommand.IsSuccessReply(result));
 	}
 }

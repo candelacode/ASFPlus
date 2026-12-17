@@ -121,6 +121,10 @@ public sealed class ASFPlus : IASF, IBot, IBotConnection, IBotCommand, IGitHubPl
 			return await FriendInviteCommand.ResponseAddFriend(bot, args).ConfigureAwait(false);
 		}
 
+		if (IsFriendStatusCommand(args[0], access)) {
+			return await FriendInviteCommand.ResponseFriendStatus(bot, args).ConfigureAwait(false);
+		}
+
 		if (IsSetInventoryPrivacyCommand(args[0], access)) {
 			return await PrivacyCommand.ResponseSetInventoryPrivacy(bot, args).ConfigureAwait(false);
 		}
@@ -146,6 +150,15 @@ public sealed class ASFPlus : IASF, IBot, IBotConnection, IBotCommand, IGitHubPl
 
 		return command.ToUpperInvariant() switch {
 			"ADDFRIEND" when access >= EBotUserAccess.Master => true,
+			_ => false
+		};
+	}
+
+	internal static bool IsFriendStatusCommand(string command, EBotUserAccess access) {
+		ArgumentException.ThrowIfNullOrEmpty(command);
+
+		return command.ToUpperInvariant() switch {
+			"FRIENDSTATUS" when access >= EBotUserAccess.Master => true,
 			_ => false
 		};
 	}

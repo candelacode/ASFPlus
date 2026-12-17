@@ -17,7 +17,7 @@ ASFPlus/
 │   ├── PrivacyCommand.cs       # SETINVPRIVACY / SETGAMEDETAILSPRIVACY entry, parsing, payload, formatting
 │   ├── PrivacyWebRequest.cs    # Steam Community HTTP for reading/changing privacy settings
 │   ├── PrivacyHtmlParser.cs    # Pure parser of the privacy settings page
-│   ├── FriendInviteCommand.cs  # ADDFRIEND entry, parsing, friend check, invite, formatting
+│   ├── FriendInviteCommand.cs  # ADDFRIEND / FRIENDSTATUS entry, parsing, friend check/status, invite, formatting
 │   └── ASFPlus.csproj
 ├── ASFPlus.Tests/              # xUnit unit tests
 ├── ArchiSteamFarm/             # ASF source (git submodule)
@@ -52,7 +52,7 @@ The plugin implements several ASF plugin interfaces and consults the per-bot `Se
 
 ### Command surface — `OnBotCommand`
 
-The plugin implements `IBotCommand2` so it can respond to commands sent to a bot via Steam chat or IPC. `OnBotCommand` dispatches the `CRAFTBADGE`/`CRAFTBADGES`/`CB` command (at Master access) to `BadgeCraftingCommand.ResponseCraftBadge`, first parsing an optional count argument (`args[1]`) with `TryParseBadgeCraftCount` — a non-positive or non-numeric count yields an "Invalid badge count." response without crafting; it then dispatches the `ADDFRIEND` command (case-insensitive verb, Master access) to `FriendInviteCommand.ResponseAddFriend`, which parses `<botName> <steamId>` with `TryParseAddFriendArgs` — a missing bot name or a missing/non-numeric/zero SteamID yields a usage response without sending anything; it then dispatches the privacy commands via `IsSetInventoryPrivacyCommand`/`IsSetGameDetailsPrivacyCommand` (case-insensitive verbs, Master access) to `PrivacyCommand.ResponseSetInventoryPrivacy`/`ResponseSetGameDetailsPrivacy`; unrecognized commands return `null` so ASF or other plugins can handle them.
+The plugin implements `IBotCommand2` so it can respond to commands sent to a bot via Steam chat or IPC. `OnBotCommand` dispatches the `CRAFTBADGE`/`CRAFTBADGES`/`CB` command (at Master access) to `BadgeCraftingCommand.ResponseCraftBadge`, first parsing an optional count argument (`args[1]`) with `TryParseBadgeCraftCount` — a non-positive or non-numeric count yields an "Invalid badge count." response without crafting; it then dispatches the `ADDFRIEND` command (case-insensitive verb, Master access) to `FriendInviteCommand.ResponseAddFriend`, which parses `<botName> <steamId>` with `TryParseAddFriendArgs` - a missing bot name or a missing/non-numeric/zero SteamID yields a usage response without sending anything; it also dispatches `FRIENDSTATUS` (case-insensitive verb, Master access) to `FriendInviteCommand.ResponseFriendStatus`, which shares the same parser and resolution; it then dispatches the privacy commands via `IsSetInventoryPrivacyCommand`/`IsSetGameDetailsPrivacyCommand` (case-insensitive verbs, Master access) to `PrivacyCommand.ResponseSetInventoryPrivacy`/`ResponseSetGameDetailsPrivacy`; unrecognized commands return `null` so ASF or other plugins can handle them.
 
 ### Startup scan — `OnBotLoggedOn`
 
@@ -127,13 +127,21 @@ Target resolution uses `Bot.GetBots(args[1])`, so ASF's usual bot-name syntax (n
 
 `FriendInviteCommand.ResponseAddFriend(bot, args)` runs on the `ADDFRIEND` command (Master access, `<botName> <steamId>` arguments), following the `PrivacyCommand` fan-out pattern (`Bot.GetBots`, `Utilities.InParallel`, `<botName>`-prefixed replies):
 
-1. Returns a usage response when argument parsing fails (missing bot name, or a missing/non-numeric/zero SteamID) — nothing is sent.
-2. Returns "Bot not found." when the named bot does not exist.
-3. Per targeted bot, returns "Bot is not connected." when it is not connected and logged on, and an `Error:` reply when the SteamID equals the bot's own.
+1. Returns a usage response when argument parsing fails (missing bot name, or a missing/non-numeric/zero SteamID) - nothing is sent.
+2. Returns `<requestedBot> Error: Bot not found (not loaded in ASF; it may be disabled).` using the requested bot name when `Bot.GetBots` resolves no bots (for example, disabled/zipped targets not loaded by ASF). `FormatBotNotFound` stays untouched for the craft command's receiver-prefixed contract.
+3. Per targeted bot, returns `<targetBot> Error: Bot is not connected.` when it is not connected and logged on, and an `Error:` reply when the SteamID equals the bot's own.
 4. Checks `SteamFriends.GetFriendRelationship(steamId)` first (the read-then-invite seam taken from ASFEnhance's friend commands): `Friend` or `RequestInitiator` short-circuits to `<botName> OK (already friends)` with no duplicate invite.
-5. Otherwise sends exactly one invite via `SteamFriends.AddFriend(steamId)` — success replies `<botName> OK`, a thrown error replies `<botName> Error: <reason>` (never a false `OK`). `AddFriend` is fire-and-forget at Steam protocol level, so success means the send did not throw; acceptance by the other account is out of scope.
+5. Otherwise sends exactly one invite via `SteamFriends.AddFriend(steamId)` - success replies `<botName> OK`, a thrown error replies `<botName> Error: <reason>` (never a false `OK`). `AddFriend` is fire-and-forget at Steam protocol level, so success means the send did not throw; acceptance by the other account is out of scope.
 
-Only the `ADDFRIEND` verb is registered (no `AF` alias) to avoid double replies when ASFEnhance — which registers `ADDFRIEND`/`AF` — is loaded alongside this plugin.
+Only the `ADDFRIEND` verb is registered (no `AF` alias) to avoid double replies when ASFEnhance - which registers `ADDFRIEND`/`AF` - is loaded alongside this plugin.
+
+### Friend status - `FRIENDSTATUS`
+
+`FriendInviteCommand.ResponseFriendStatus(bot, args)` runs on the `FRIENDSTATUS` command (Master access, `<botName> <steamId>` arguments), sharing `TryParseAddFriendArgs` and the `ADDFRIEND` fan-out pattern:
+
+1. Returns `<receiverBot> Usage: FRIENDSTATUS <botName> <steamId>` when argument parsing fails - no relationship is reported.
+2. Returns `<requestedBot> Error: Bot not found (not loaded in ASF; it may be disabled).` when `Bot.GetBots` resolves no bots.
+3. Per targeted bot: `<targetBot> Error: Bot is not connected.` when it is not connected and logged on; otherwise `GetFriendStatusReply` calls `SteamFriends.GetFriendRelationship(steamId)` through a read-only delegate and `FormatFriendRelationship` maps the result to a stable token: `Friend`, `RequestInitiator`, `RequestRecipient`, `None`, `Blocked`, `Ignored`, `Suggested` (SteamKit2's `IgnoredFriend` value 6), or `Unknown` for any other/undefined value. Unexpected exceptions are logged as warnings and returned as `<targetBot> Error: <reason>`. The command never calls `AddFriend` or `RemoveFriend`.
 
 Public Inventory and Game Details operations log one info-level outcome per target through `targetBot.ArchiLogger`, including success, unavailable-target, read-failure, and change-failure results. Private operations preserve the existing behavior and do not use the public-outcome log path.
 

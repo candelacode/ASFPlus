@@ -21,12 +21,80 @@ internal static class FriendInviteCommand {
 		HashSet<Bot>? bots = Bot.GetBots(botName!);
 
 		if ((bots == null) || (bots.Count == 0)) {
-			return FormatBotNotFound(bot.BotName);
+			return FormatBotNotLoaded(botName!);
 		}
 
 		IList<string> responses = await Utilities.InParallel(bots.Select(targetBot => ResponseAddFriendForBot(targetBot, steamId!.Value))).ConfigureAwait(false);
 
 		return string.Join(Environment.NewLine, responses);
+	}
+
+	internal static async Task<string?> ResponseFriendStatus(Bot bot, string[] args) {
+		ArgumentNullException.ThrowIfNull(bot);
+		ArgumentNullException.ThrowIfNull(args);
+
+		if (!TryParseAddFriendArgs(args, out string? botName, out ulong? steamId)) {
+			return FormatFriendStatusUsage(bot.BotName);
+		}
+
+		HashSet<Bot>? bots = Bot.GetBots(botName!);
+
+		if ((bots == null) || (bots.Count == 0)) {
+			return FormatBotNotLoaded(botName!);
+		}
+
+		IList<string> responses = await Utilities.InParallel(bots.Select(targetBot => ResponseFriendStatusForBot(targetBot, steamId!.Value))).ConfigureAwait(false);
+
+		return string.Join(Environment.NewLine, responses);
+	}
+
+	private static Task<string> ResponseFriendStatusForBot(Bot targetBot, ulong steamId) {
+		try {
+			return Task.FromResult(GetFriendStatusReply(
+				targetBot.BotName,
+				targetBot.IsConnectedAndLoggedOn,
+				id => targetBot.SteamFriends.GetFriendRelationship(id),
+				steamId));
+		} catch (Exception e) {
+			targetBot.ArchiLogger.LogGenericWarning($"{targetBot.BotName}: Failed to read friend relationship for {steamId}: {e.Message}");
+
+			return Task.FromResult(FormatError(targetBot.BotName, e.Message));
+		}
+	}
+
+	internal static string GetFriendStatusReply(string botName, bool isConnectedAndLoggedOn, Func<ulong, EFriendRelationship> getRelationship, ulong steamId) {
+		ArgumentException.ThrowIfNullOrEmpty(botName);
+		ArgumentNullException.ThrowIfNull(getRelationship);
+
+		if (!isConnectedAndLoggedOn) {
+			return FormatNotConnected(botName);
+		}
+
+		return FormatFriendRelationship(botName, getRelationship(steamId));
+	}
+
+	internal static string FormatFriendRelationship(string botName, EFriendRelationship relationship) {
+		ArgumentException.ThrowIfNullOrEmpty(botName);
+
+		string token = relationship switch {
+			EFriendRelationship.Friend => "Friend",
+			EFriendRelationship.RequestInitiator => "RequestInitiator",
+			EFriendRelationship.RequestRecipient => "RequestRecipient",
+			EFriendRelationship.None => "None",
+			EFriendRelationship.Blocked => "Blocked",
+			EFriendRelationship.Ignored => "Ignored",
+			// SteamKit2 names Steam relationship value 6 IgnoredFriend; the command contract exposes it as Suggested.
+			EFriendRelationship.IgnoredFriend => "Suggested",
+			_ => "Unknown"
+		};
+
+		return $"<{botName}> {token}";
+	}
+
+	internal static string FormatFriendStatusUsage(string botName) {
+		ArgumentException.ThrowIfNullOrEmpty(botName);
+
+		return $"<{botName}> Usage: FRIENDSTATUS <botName> <steamId>";
 	}
 
 	private static Task<string> ResponseAddFriendForBot(Bot targetBot, ulong steamId) {
@@ -91,10 +159,16 @@ internal static class FriendInviteCommand {
 		return $"<{botName}> Bot not found.";
 	}
 
+	internal static string FormatBotNotLoaded(string botName) {
+		ArgumentException.ThrowIfNullOrEmpty(botName);
+
+		return FormatError(botName, "Bot not found (not loaded in ASF; it may be disabled).");
+	}
+
 	internal static string FormatNotConnected(string botName) {
 		ArgumentException.ThrowIfNullOrEmpty(botName);
 
-		return $"<{botName}> Bot is not connected.";
+		return FormatError(botName, "Bot is not connected.");
 	}
 
 	internal static string FormatSuccess(string botName) {

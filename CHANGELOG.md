@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.0.0.3] - 2026-12-18
+
+### Added
+- `FRIENDSTATUS` command: read-only Master-only friend relationship query returning `<botName> <Relationship>` (`Friend`, `RequestInitiator`, `RequestRecipient`, `None`, `Blocked`, `Ignored`, `Suggested`, or `Unknown`) for a bot and numeric SteamID.
+
+### Fixed
+- `ADDFRIEND` now reports unknown/unloaded target bots under the requested bot name with an explicit not-loaded/disabled hint (`<requestedBot> Error: Bot not found (not loaded in ASF; it may be disabled).`) instead of the receiving bot's name, and reports disconnected targets with the `Error:` marker (`<bot> Error: Bot is not connected.`).
+
 ## [1.0.0.2] - 2026-12-17
 
 ### Fixed
@@ -27,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - `ADDFRIEND` command: invites a numeric SteamID as a friend from a bot.
 - Automatic updates via GitHub releases (`ASFPlus-V7.zip`/`ASFPlus-V6.zip` assets).
 
+[1.0.0.3]: https://github.com/candelacode/ASFPlus/compare/v1.0.0.2...v1.0.0.3
 [1.0.0.2]: https://github.com/candelacode/ASFPlus/compare/v1.0.0.1...v1.0.0.2
 [1.0.0.1]: https://github.com/candelacode/ASFPlus/compare/v1.0.0.0...v1.0.0.1
 [1.0.0.0]: https://github.com/candelacode/ASFPlus/releases/tag/v1.0.0.0

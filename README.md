@@ -11,7 +11,7 @@ A plugin for [ArchiSteamFarm](https://github.com/JustArchiNET/ArchiSteamFarm) th
 - **Explicit state logging** so you can confirm forwarding is on or off at a glance.
 - **Badge crafting command**: craft all of a bot's craftable Steam badges for 100 XP each and profile level-ups.
 - **Profile privacy commands**: set a bot's Inventory or Game Details privacy to Public or Private so their inventories can be viewed publicly.
-- **Friend invite command**: invite a numeric SteamID as a Steam friend from a bot (useful before trade offers).
+- **Friend invite and status commands**: invite a numeric SteamID as a Steam friend from a bot and query a bot's current friend relationship (useful before trade offers).
 - **Automatic updates** via GitHub releases.
 
 ## Installation
@@ -249,15 +249,32 @@ Send the `ADDFRIEND` command to make a bot invite a numeric SteamID as a Steam f
 ADDFRIEND <botName> <steamId>
 ```
 
-Requires **Master** access. The plugin checks first: when the SteamID is already a friend (or an invite is pending), no duplicate invite is sent. Replies follow the `<botName> OK` / `<botName> Error: <reason>` contract so automation can parse them.
+Requires **Master** access. The plugin checks first: when the SteamID is already a friend (or an invite is pending), no duplicate invite is sent. Replies follow the `<botName> OK` / `<botName> Error: <reason>` contract so automation can parse them. Unknown or unloaded targets are reported under the requested bot name (not the receiving bot), so callers can attribute failures correctly.
 
 **Responses:**
-- `<botName> OK` — the invite was sent.
-- `<botName> OK (already friends)` — already friends (or invite pending); nothing was sent.
-- `<botName> Error: <reason>` — the invite could not be sent (including self-invite attempts).
-- `<botName> Bot is not connected.` — the target bot is not connected and logged on.
-- `<botName> Bot not found.` — the named bot does not exist.
-- `<botName> Usage: ADDFRIEND <botName> <steamId>` — missing bot name or a missing/non-numeric SteamID; nothing was sent.
+- `<botName> OK` - the invite was sent.
+- `<botName> OK (already friends)` - already friends (or invite pending); nothing was sent.
+- `<botName> Error: <reason>` - the invite could not be sent (including self-invite attempts).
+- `<botName> Error: Bot is not connected.` - the target bot is not connected and logged on.
+- `<requestedBot> Error: Bot not found (not loaded in ASF; it may be disabled).` - the named bot does not exist or is not loaded in ASF (for example, missing or disabled/zipped configuration).
+- `<botName> Usage: ADDFRIEND <botName> <steamId>` - missing bot name or a missing/non-numeric SteamID; nothing was sent.
+
+### Friend status
+
+Send the `FRIENDSTATUS` command to query the target bot's current Steam friend relationship for a numeric SteamID without changing any friend state:
+
+```
+FRIENDSTATUS <botName> <steamId>
+```
+
+Requires **Master** access. Bot resolution and argument validation match `ADDFRIEND`.
+
+**Responses:**
+- `<botName> <Relationship>` - the current relationship token: `Friend`, `RequestInitiator` (outgoing invite pending), `RequestRecipient` (incoming request pending), `None`, `Blocked`, `Ignored`, `Suggested`, or `Unknown`. This command is read-only: it never sends or accepts friend requests.
+- `<botName> Error: <reason>` - the relationship could not be read (including unexpected Steam errors).
+- `<botName> Error: Bot is not connected.` - the target bot is not connected and logged on.
+- `<requestedBot> Error: Bot not found (not loaded in ASF; it may be disabled).` - the named bot does not exist or is not loaded in ASF.
+- `<botName> Usage: FRIENDSTATUS <botName> <steamId>` - missing bot name or a missing/non-numeric/zero SteamID; no relationship is reported.
 
 ## Automatic updates
 
@@ -303,7 +320,7 @@ ASFPlus/
 │   ├── BotConfigApiModels.cs, BotConfigController.cs, BotConfigService.cs, BotConfigRequestValidator.cs, AsfConfigDirectory.cs # /Api/BotConfig
 │   ├── BadgeCraftingCommand.cs, BadgeCraftingWebRequest.cs, BadgeCraftingHtmlParser.cs # CRAFTBADGE command + scraping
 │   ├── PrivacyCommand.cs, PrivacyWebRequest.cs, PrivacyHtmlParser.cs # SETINVPRIVACY / SETGAMEDETAILSPRIVACY commands + scraping
-│   ├── FriendInviteCommand.cs  # ADDFRIEND command
+│   ├── FriendInviteCommand.cs  # ADDFRIEND / FRIENDSTATUS friend commands
 │   └── ASFPlus.csproj
 ├── ASFPlus.Tests/              # xUnit unit tests
 ├── ArchiSteamFarm/             # ASF source (git submodule)
