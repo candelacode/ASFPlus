@@ -10,6 +10,7 @@ A plugin for [ArchiSteamFarm](https://github.com/JustArchiNET/ArchiSteamFarm) th
 - **Per-bot opt-in** via the `SendCSItems` JSON property (default: `false`).
 - **Explicit state logging** so you can confirm forwarding is on or off at a glance.
 - **Badge crafting command**: craft all of a bot's craftable Steam badges for 100 XP each and profile level-ups.
+- **Badge crafting API**: authenticated ASF IPC endpoint (`POST /Api/BadgeCrafting/Craft`) returning structured crafted/attempted/rejected counts.
 - **Profile privacy commands**: set a bot's Inventory or Game Details privacy to Public or Private so their inventories can be viewed publicly.
 - **Friend invite and status commands**: invite a numeric SteamID as a Steam friend from a bot and query a bot's current friend relationship (useful before trade offers).
 - **Automatic updates** via GitHub releases.
@@ -204,12 +205,27 @@ CRAFTBADGE 2
 
 Requires **Master** access. Each successfully crafted badge grants the bot's Steam profile 100 XP, and crafting enough badges can level the profile up. Note that crafting consumes the badge's card drops.
 
+A craft attempt rejected by Steam (for example, HTTP 500 when a game runs out of complete card sets) is retired as target exhaustion in one request without repeating the rejected request or logging per-retry warnings. Each run logs one summary line with crafted, attempted, and rejected counts; cancelling the operation stops remaining attempts.
+
 **Responses:**
 - `<botName> Crafted X/Y badge(s) successfully.` - reported after the attempts complete; `X` is the number of crafts confirmed by Steam and `Y` is the number of craft attempts made (including rejected attempts).
-- `<botName> No craftable badges found.` — the bot has nothing craftable.
-- `<botName> Bot is not connected.` — the bot is not connected and logged on.
-- `<botName> Failed to fetch craftable badges (network error).` — the badges page could not be fetched.
-- `<botName> Invalid badge count.` — a count was given but it is not a positive number (e.g. `0`, `-1`, `abc`); no badges were crafted.
+- `<botName> Error: No craftable badges found.` - the bot has nothing craftable.
+- `<botName> Error: Bot is not connected.` - the bot is not connected and logged on.
+- `<botName> Error: Failed to fetch craftable badges (network error).` - the badges page could not be fetched.
+- `<botName> Error: Invalid badge count.` - a count was given but it is not a positive number (e.g. `0`, `-1`, `abc`); no badges were crafted.
+
+### Badge crafting API
+
+Automation can call the authenticated ASF IPC endpoint and receive structured counts instead of parsing command text:
+
+```
+POST /Api/BadgeCrafting/Craft
+Content-Type: application/json
+
+{ "botName": "bot1", "count": 30 }
+```
+
+`count` is optional; omit it to craft every available badge. The response envelope's `result` contains `crafted`, `attempted`, `rejected`, and `message`. Rejected attempts are included in `attempted` and reported separately. The endpoint resolves the exact loaded bot name (no wildcard expansion), requires the bot to be connected and logged on, and maps failures: invalid input/count `400`, unknown/unloaded bot `404`, bot not connected `409`, badges page fetch failure `503`. Partial successes and no-craftable-badge results return `200` with their counts. All `/Api` routes use ASF IPC authentication; cancelling the request stops new craft attempts.
 
 ## Profile privacy
 
@@ -319,6 +335,7 @@ ASFPlus/
 │   ├── BotManagerController.cs # /Api/BotManager REST API
 │   ├── BotConfigApiModels.cs, BotConfigController.cs, BotConfigService.cs, BotConfigRequestValidator.cs, AsfConfigDirectory.cs # /Api/BotConfig
 │   ├── BadgeCraftingCommand.cs, BadgeCraftingWebRequest.cs, BadgeCraftingHtmlParser.cs # CRAFTBADGE command + scraping
+│   ├── BadgeCraftingController.cs, BadgeCraftingEndpointService.cs, BadgeCraftingApiModels.cs # /Api/BadgeCrafting
 │   ├── PrivacyCommand.cs, PrivacyWebRequest.cs, PrivacyHtmlParser.cs # SETINVPRIVACY / SETGAMEDETAILSPRIVACY commands + scraping
 │   ├── FriendInviteCommand.cs  # ADDFRIEND / FRIENDSTATUS friend commands
 │   └── ASFPlus.csproj

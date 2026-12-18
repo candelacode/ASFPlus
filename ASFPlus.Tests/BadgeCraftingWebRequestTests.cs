@@ -46,4 +46,19 @@ public sealed class BadgeCraftingWebRequestTests {
 	public void IsCraftSuccess_NullResponse_ReturnsFalse() {
 		Assert.False(BadgeCraftingWebRequest.IsCraftSuccess(null));
 	}
+
+	[Fact]
+	public void ClassifyContent_SuccessOk_ReturnsCrafted() {
+		Assert.Equal(CraftAttemptOutcome.Crafted, BadgeCraftingWebRequest.ClassifyContent(Parse("""{"success":1}""")));
+	}
+
+	[Theory]
+	[InlineData("""{"success":8}""")]
+	[InlineData("""{}""")]
+	[InlineData(null)]
+	public void ClassifyContent_NotConfirmed_ReturnsRejected(string? json) {
+		var response = json is null ? null : Parse(json);
+
+		Assert.Equal(CraftAttemptOutcome.Rejected, BadgeCraftingWebRequest.ClassifyContent(response));
+	}
 }

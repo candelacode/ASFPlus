@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.0.0.4] - 2026-12-18
+
+### Added
+- Authenticated badge-crafting API `POST /Api/BadgeCrafting/Craft` (`{ botName, count? }`) returning `GenericResponse<BadgeCraftingResult>` with `crafted`, `attempted`, `rejected`, and `message`, with validation (`400`), unknown/unloaded bot (`404`), disconnected bot (`409`), and badges-fetch failure (`503`) mapping and exact bot-name resolution.
+
+### Fixed
+- `CRAFTBADGE`/`CRAFTBADGES`/`CB` now treats a rejected Steam craft response as a single exhausted-target attempt per run without repeating the rejected request five times or emitting repeated retry warnings; each run logs one summary with crafted/attempted/rejected counts, reuses the resolved profile link, and honors cancellation end to end.
+
 ## [1.0.0.3] - 2026-12-18
 
 ### Added
@@ -35,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - `ADDFRIEND` command: invites a numeric SteamID as a friend from a bot.
 - Automatic updates via GitHub releases (`ASFPlus-V7.zip`/`ASFPlus-V6.zip` assets).
 
+[1.0.0.4]: https://github.com/candelacode/ASFPlus/compare/v1.0.0.3...v1.0.0.4
 [1.0.0.3]: https://github.com/candelacode/ASFPlus/compare/v1.0.0.2...v1.0.0.3
 [1.0.0.2]: https://github.com/candelacode/ASFPlus/compare/v1.0.0.1...v1.0.0.2
 [1.0.0.1]: https://github.com/candelacode/ASFPlus/compare/v1.0.0.0...v1.0.0.1

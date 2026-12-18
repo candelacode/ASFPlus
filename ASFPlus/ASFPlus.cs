@@ -114,7 +114,7 @@ public sealed class ASFPlus : IASF, IBot, IBotConnection, IBotCommand, IGitHubPl
 		}
 
 		if (IsBadgeCraftCommand(args[0], access)) {
-			return await ResponseCraftBadgeCommand(bot, args).ConfigureAwait(false);
+			return await ResponseCraftBadgeCommand(bot, args, cancellationToken).ConfigureAwait(false);
 		}
 
 		if (IsAddFriendCommand(args[0], access)) {
@@ -181,7 +181,7 @@ public sealed class ASFPlus : IASF, IBot, IBotConnection, IBotCommand, IGitHubPl
 		};
 	}
 
-	internal static async Task<string?> ResponseCraftBadgeCommand(Bot bot, string[] args) {
+	internal static async Task<string?> ResponseCraftBadgeCommand(Bot bot, string[] args, CancellationToken cancellationToken = default) {
 		ArgumentNullException.ThrowIfNull(bot);
 		ArgumentNullException.ThrowIfNull(args);
 
@@ -191,7 +191,7 @@ public sealed class ASFPlus : IASF, IBot, IBotConnection, IBotCommand, IGitHubPl
 		}
 
 		if (botName == null) {
-			return await BadgeCraftingCommand.ResponseCraftBadge(bot, count).ConfigureAwait(false);
+			return await BadgeCraftingCommand.ResponseCraftBadge(bot, count, cancellationToken).ConfigureAwait(false);
 		}
 
 		// Bot-name-first form (CRAFTBADGES <botName> [count]): same convention as ADDFRIEND/redeem/status.
@@ -201,7 +201,7 @@ public sealed class ASFPlus : IASF, IBot, IBotConnection, IBotCommand, IGitHubPl
 			return FriendInviteCommand.FormatBotNotFound(bot.BotName);
 		}
 
-		IList<string> responses = await Utilities.InParallel(bots.Select(async targetBot => await BadgeCraftingCommand.ResponseCraftBadge(targetBot, count).ConfigureAwait(false) ?? BadgeCraftingCommand.FormatError(targetBot.BotName, "No response."))).ConfigureAwait(false);
+		IList<string> responses = await Utilities.InParallel(bots.Select(async targetBot => await BadgeCraftingCommand.ResponseCraftBadge(targetBot, count, cancellationToken).ConfigureAwait(false) ?? BadgeCraftingCommand.FormatError(targetBot.BotName, "No response.")), cancellationToken).ConfigureAwait(false);
 
 		return string.Join(Environment.NewLine, responses);
 	}

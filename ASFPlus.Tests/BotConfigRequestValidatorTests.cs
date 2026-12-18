@@ -70,4 +70,40 @@ public sealed class BotConfigRequestValidatorTests {
 
 		Assert.NotNull(BotConfigRequestValidator.ValidatePreferencesRequest(request));
 	}
+
+	[Fact]
+	public void ValidateCraftBadgesRequest_RejectsNullRequest() {
+		Assert.Equal("Badge craft request is required.", BotConfigRequestValidator.ValidateCraftBadgesRequest(null));
+	}
+
+	[Theory]
+	[InlineData("")]
+	[InlineData(" ")]
+	[InlineData(".hidden")]
+	[InlineData("ASF")]
+	[InlineData("../outside")]
+	public void ValidateCraftBadgesRequest_RejectsInvalidBotName(string botName) {
+		var request = new CraftBadgesRequest(botName);
+
+		Assert.Equal("Bot name is required and must be a valid ASF bot name.", BotConfigRequestValidator.ValidateCraftBadgesRequest(request));
+	}
+
+	[Theory]
+	[InlineData(0)]
+	[InlineData(-1)]
+	public void ValidateCraftBadgesRequest_RejectsNonPositiveCount(int count) {
+		var request = new CraftBadgesRequest("bot1", count);
+
+		Assert.Equal("Badge count must be a positive integer when provided.", BotConfigRequestValidator.ValidateCraftBadgesRequest(request));
+	}
+
+	[Theory]
+	[InlineData(null)]
+	[InlineData(1)]
+	[InlineData(30)]
+	public void ValidateCraftBadgesRequest_AcceptsValidRequest(int? count) {
+		var request = new CraftBadgesRequest("bot1", count);
+
+		Assert.Null(BotConfigRequestValidator.ValidateCraftBadgesRequest(request));
+	}
 }

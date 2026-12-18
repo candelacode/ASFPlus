@@ -14,6 +14,8 @@ ASFPlus/
 │   ├── BotManagementService.cs # Bot enable/disable/status logic over the config directory
 │   ├── BotManagerController.cs # REST API controller under /Api/BotManager
 │   ├── BotConfigController.cs, BotConfigService.cs, BotConfigApiModels.cs, BotConfigRequestValidator.cs, AsfConfigDirectory.cs # /Api/BotConfig
+│   ├── BadgeCraftingCommand.cs, BadgeCraftingWebRequest.cs, BadgeCraftingHtmlParser.cs # CRAFTBADGE command + scraping
+│   ├── BadgeCraftingController.cs, BadgeCraftingEndpointService.cs, BadgeCraftingApiModels.cs # /Api/BadgeCrafting
 │   ├── PrivacyCommand.cs       # SETINVPRIVACY / SETGAMEDETAILSPRIVACY entry, parsing, payload, formatting
 │   ├── PrivacyWebRequest.cs    # Steam Community HTTP for reading/changing privacy settings
 │   ├── PrivacyHtmlParser.cs    # Pure parser of the privacy settings page
@@ -39,9 +41,12 @@ ASFPlus/
 - `BotConfigApiModels` — request/response DTOs shared by the plugin API contract.
 - `BotConfigRequestValidator` — rejects invalid bot names and path-like input before file access.
 - `AsfConfigDirectory` — resolves the active ASF `config` directory and is shared by config and bot-management services.
-- `BadgeCraftingCommand` — command entry; checks the bot is connected, fetches craftable badge variants, repeats crafts per variant up to its remaining level capacity (normal `5 - level`, foil once) and the optional count (or all available when none given), continues past per-variant rejections, and formats the confirmed/attempted result.
-- `BadgeCraftingWebRequest` — Steam Community HTTP: fetches the craftable-badges page (`UrlGetToHtmlDocumentWithSession`) and crafts a badge via the `ajaxcraftbadge` POST (`UrlPostToJsonObjectWithSession`), returning success when the response `success` EResult (legacy `result` fallback) is `OK`.
-- `BadgeCraftingHtmlParser` — pure parser of the badges page into `Dictionary<(int AppId, bool Foil), int>` keyed by appId+foil with the current positive level.
+- `BadgeCraftingCommand` - command entry and shared craft core; checks the bot is connected, fetches craftable badge variants, repeats crafts per variant up to its remaining level capacity (normal `5 - level`, foil once) and the optional count (or all available when none given), continues past per-variant rejections (single attempt each), honors cancellation, logs one summary (crafted/attempted/rejected), and formats the confirmed/attempted command result.
+- `BadgeCraftingWebRequest` - Steam Community HTTP: fetches the craftable-badges page (`UrlGetToHtmlDocumentWithSession`) with the resolved profile link and crafts a badge via the `ajaxcraftbadge` POST (`UrlPostToJsonObjectWithSession`) using `ReturnClientErrors | ReturnServerErrors | AllowInvalidBodyOnErrors` and `maxTries: 1`; classifies confirmed, rejected, and transport-error outcomes, with confirmed requiring the response `success` EResult (legacy `result` fallback) to be `OK`.
+- `BadgeCraftingHtmlParser` - pure parser of the badges page into `Dictionary<(int AppId, bool Foil), int>` keyed by appId+foil with the current positive level.
+- `BadgeCraftingController` - authenticated ASF IPC controller at `/Api/BadgeCrafting` (`POST Craft`); validates requests and maps service failures to `400`/`404`/`409`/`503`.
+- `BadgeCraftingEndpointService` - resolves the exact loaded bot (no wildcard expansion), invokes the shared craft core, and maps outcomes to `BadgeCraftingResult` or `BadgeCraftingApiException` error codes.
+- `BadgeCraftingApiModels` - request/response DTOs (`CraftBadgesRequest`, `BadgeCraftingResult`) for the badge-crafting API.
 - `PrivacyCommand` — command entry for `SETINVPRIVACY`/`INVPRIVACY` and `SETGAMEDETAILSPRIVACY`/`GAMEDETAILSPRIVACY`; parses the target bot + value, applies the requested value to the privacy payload (auto-raising Profile when a child setting would be more public), and formats all responses. Also hosts the `PrivacySettings` DTO (six `Privacy*` properties + `CommentPermission`) and the `PrivacySetting` enum.
 - `PrivacyWebRequest` — Steam Community HTTP: GETs `<profile>/edit/settings` (`UrlGetToHtmlDocumentWithSession`) to read current values and POSTs `<profile>/ajaxsetprivacy` (`UrlPostToJsonObjectWithSession`) with `eCommentPermission` + a `Privacy` JSON of the six settings, returning success when the response `EResult` is `OK`.
 - `PrivacyHtmlParser` — pure parser of the privacy settings page into `PrivacySettings`; returns `null` when any required field is missing or unparseable (fail-closed, so a layout change can never cause an unintended overwrite).
@@ -52,7 +57,7 @@ The plugin implements several ASF plugin interfaces and consults the per-bot `Se
 
 ### Command surface — `OnBotCommand`
 
-The plugin implements `IBotCommand2` so it can respond to commands sent to a bot via Steam chat or IPC. `OnBotCommand` dispatches the `CRAFTBADGE`/`CRAFTBADGES`/`CB` command (at Master access) to `BadgeCraftingCommand.ResponseCraftBadge`, first parsing an optional count argument (`args[1]`) with `TryParseBadgeCraftCount` — a non-positive or non-numeric count yields an "Invalid badge count." response without crafting; it then dispatches the `ADDFRIEND` command (case-insensitive verb, Master access) to `FriendInviteCommand.ResponseAddFriend`, which parses `<botName> <steamId>` with `TryParseAddFriendArgs` - a missing bot name or a missing/non-numeric/zero SteamID yields a usage response without sending anything; it also dispatches `FRIENDSTATUS` (case-insensitive verb, Master access) to `FriendInviteCommand.ResponseFriendStatus`, which shares the same parser and resolution; it then dispatches the privacy commands via `IsSetInventoryPrivacyCommand`/`IsSetGameDetailsPrivacyCommand` (case-insensitive verbs, Master access) to `PrivacyCommand.ResponseSetInventoryPrivacy`/`ResponseSetGameDetailsPrivacy`; unrecognized commands return `null` so ASF or other plugins can handle them.
+The plugin implements `IBotCommand2` so it can respond to commands sent to a bot via Steam chat or IPC. `OnBotCommand` forwards its cancellation token to command handlers. It dispatches the `CRAFTBADGE`/`CRAFTBADGES`/`CB` command (at Master access) to `BadgeCraftingCommand.ResponseCraftBadge`, first parsing an optional count argument (`args[1]`) with `TryParseBadgeCraftCount` — a non-positive or non-numeric count yields an "Invalid badge count." response without crafting; it then dispatches the `ADDFRIEND` command (case-insensitive verb, Master access) to `FriendInviteCommand.ResponseAddFriend`, which parses `<botName> <steamId>` with `TryParseAddFriendArgs` - a missing bot name or a missing/non-numeric/zero SteamID yields a usage response without sending anything; it also dispatches `FRIENDSTATUS` (case-insensitive verb, Master access) to `FriendInviteCommand.ResponseFriendStatus`, which shares the same parser and resolution; it then dispatches the privacy commands via `IsSetInventoryPrivacyCommand`/`IsSetGameDetailsPrivacyCommand` (case-insensitive verbs, Master access) to `PrivacyCommand.ResponseSetInventoryPrivacy`/`ResponseSetGameDetailsPrivacy`; unrecognized commands return `null` so ASF or other plugins can handle them.
 
 ### Startup scan — `OnBotLoggedOn`
 
@@ -100,17 +105,28 @@ The dedicated `BotConfigController` delegates to `BotConfigService`; all routes 
 
 A null `tradingPreferences` removes that property; null `sendCSItems` or `lootableTypes` preserves the current value. Repeated updates that already match succeed without a write. Validation/conflict/storage failures map to `400`/`409`/`503`; missing or invalid level-up configs map to `422`.
 
-### Badge crafting — `CRAFTBADGE` / `CB`
+### Badge crafting - `CRAFTBADGE` / `CB`
 
-`BadgeCraftingCommand.ResponseCraftBadge(bot, count)` runs on the `CRAFTBADGE`/`CRAFTBADGES`/`CB` command (Master access, optional `count` argument):
+`BadgeCraftingCommand.ResponseCraftBadge(bot, count, cancellationToken)` runs on the `CRAFTBADGE`/`CRAFTBADGES`/`CB` command (Master access, optional `count` argument) and shares `ExecuteCraftRunAsync` with the badge-crafting endpoint:
 
 1. Returns "Bot is not connected." if the bot is not connected and logged on.
-2. Fetches the craftable badge variants via `BadgeCraftingWebRequest.FetchCraftableBadgeDict`, which GETs `<profile>/badges/` with `UrlGetToHtmlDocumentWithSession` and parses the page with `BadgeCraftingHtmlParser`. A null fetch yields a network-error response.
-3. Returns "No craftable badges found." if the map is empty.
-4. Crafts via `CraftAvailableBadgesAsync` using a round-robin sweep over distinct `(appId, foil)` targets with capacity `max(0, 5 - level)` for normal badges and `1` for foil badges, until the requested confirmed count is reached or no targets remain. Each attempt calls `BadgeCraftingWebRequest.CraftBadge`, POSTing `appid`, `series=1`, `border_color` (foil flag), `levels=1` to `<profile>/ajaxcraftbadge/` and requiring the response `success` EResult to be `OK`; a rejected attempt removes that target for this invocation and the sweep continues with the others, with a short delay between attempts. When no count is given, sweeps repeat until Steam rejects further crafts for each target. Each confirmed craft grants the profile 100 XP.
-5. Reports `<botName> Crafted X/Y badge(s) successfully.` where `X` is the confirmed Steam craft count and `Y` is the number of craft attempts (including rejected attempts).
+2. Fetches the craftable badge variants via `BadgeCraftingWebRequest.FetchCraftableBadgesAsync`, which resolves the profile link once, GETs `<profile>/badges/` with `UrlGetToHtmlDocumentWithSession` and the cancellation token, and parses the page with `BadgeCraftingHtmlParser`. A null fetch yields a network-error response.
+3. Returns "No craftable badges found." if the map is empty (the command returns `Error:`; the API returns `200` with zero counts).
+4. Crafts via `CraftAvailableBadgesAsync` using a round-robin sweep over distinct `(appId, foil)` targets with capacity `max(0, 5 - level)` for normal badges and `1` for foil badges, until the requested confirmed count is reached or no targets remain. Each attempt calls `BadgeCraftingWebRequest.CraftBadge` with the resolved profile link and cancellation token, POSTing `appid`, `series=1`, `border_color` (foil flag), `levels=1` to `<profile>/ajaxcraftbadge/` with `ReturnClientErrors | ReturnServerErrors | AllowInvalidBodyOnErrors` and `maxTries: 1`; the response `success` EResult (legacy `result` fallback) must be `OK`. A rejected or transport-failed attempt removes that target for this invocation and the sweep continues with the others, with a short delay between attempts. When no count is given, sweeps repeat until Steam rejects further crafts for each target. Each confirmed craft grants the profile 100 XP.
+5. Logs one info summary with crafted, attempted, and rejected counts. Expected 4xx/5xx rejections are handled in a single request without ASF retry/log-noise; only ASF's internal debug status line may remain per rejected HTTP response.
+6. Reports `<botName> Crafted X/Y badge(s) successfully.` where `X` is the confirmed Steam craft count and `Y` is the number of craft attempts (including rejected attempts).
 
 The badges page is parsed with `AngleSharp` (declared `IncludeAssets="compile"` so it is not bundled). The `BadgeCraftingHtmlParser` extracts appid from the craft button's `gamecards/<appid>` href and the current level from the badge description, keying targets by appId+foil (href ends in `border=1`) so normal and foil variants of one game remain distinct.
+
+### Badge crafting API - `/Api/BadgeCrafting`
+
+`BadgeCraftingController` (inheriting `ArchiController`, so all routes pass through ASF's `/Api` IPC authentication) exposes `POST /Api/BadgeCrafting/Craft`:
+
+| Route | Request | Successful result |
+|---|---|---|
+| `POST /Api/BadgeCrafting/Craft` | `{ botName, count? }` | `GenericResponse<BadgeCraftingResult>` with `crafted`, `attempted`, `rejected`, `message` |
+
+`BotConfigRequestValidator.ValidateCraftBadgesRequest` rejects a missing request, invalid bot name (400), or non-positive count (400). `BadgeCraftingEndpointService` resolves the exact loaded bot name via `Bot.GetBot` and rejects names that are not the bot's own name (no wildcard expansion/SteamID alias), returning `404` for unknown/unloaded bots, `409` for disconnected bots, and `503` when fetching the badges page fails. Completed runs (including partial/no-craftable results) return `200` with structured counts; the request cancellation token flows to the shared craft core and Steam HTTP calls, stopping remaining attempts.
 
 ### Profile privacy — `SETINVPRIVACY` / `SETGAMEDETAILSPRIVACY`
 

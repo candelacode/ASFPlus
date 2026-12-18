@@ -151,7 +151,7 @@ public sealed class BadgeCraftingCommandTests {
 
 		var result = await BadgeCraftingCommand.CraftAvailableBadgesAsync(craftable, 13, CraftFrom(remaining));
 
-		Assert.Equal(13, result.Success);
+		Assert.Equal(13, result.Crafted);
 		Assert.Equal(13, result.Attempted);
 		Assert.All(remaining.Values, left => Assert.Equal(0, left));
 	}
@@ -163,7 +163,7 @@ public sealed class BadgeCraftingCommandTests {
 
 		var result = await BadgeCraftingCommand.CraftAvailableBadgesAsync(craftable, 3, CraftFrom(remaining));
 
-		Assert.Equal(3, result.Success);
+		Assert.Equal(3, result.Crafted);
 		Assert.Equal(3, result.Attempted);
 		Assert.Equal(0, remaining[730]);
 	}
@@ -175,7 +175,7 @@ public sealed class BadgeCraftingCommandTests {
 
 		var result = await BadgeCraftingCommand.CraftAvailableBadgesAsync(craftable, null, CraftFrom(remaining));
 
-		Assert.Equal(3, result.Success);
+		Assert.Equal(3, result.Crafted);
 		Assert.Equal(4, result.Attempted);
 		Assert.Equal(0, remaining[730]);
 	}
@@ -193,7 +193,7 @@ public sealed class BadgeCraftingCommandTests {
 
 		var result = await BadgeCraftingCommand.CraftAvailableBadgesAsync(craftable, 2, CraftFrom(remaining));
 
-		Assert.Equal(2, result.Success);
+		Assert.Equal(2, result.Crafted);
 		Assert.Equal(2, result.Attempted);
 		Assert.Equal(2, remaining[730]);
 		Assert.Equal(2, remaining[440]);
@@ -208,11 +208,12 @@ public sealed class BadgeCraftingCommandTests {
 			{ (620, false), 0 }
 		};
 
-		var result = await BadgeCraftingCommand.CraftAvailableBadgesAsync(craftable, null, (_, _) => Task.FromResult(false));
+		var result = await BadgeCraftingCommand.CraftAvailableBadgesAsync(craftable, null, (_, _) => Task.FromResult(CraftAttemptOutcome.Rejected));
 
-		Assert.Equal(0, result.Success);
+		Assert.Equal(0, result.Crafted);
 		Assert.Equal(4, result.Attempted);
-		Assert.Equal("<bot1> Crafted 0/4 badge(s) successfully.", BadgeCraftingCommand.FormatCraftResult("bot1", result.Success, result.Attempted));
+		Assert.Equal(4, result.Rejected);
+		Assert.Equal("<bot1> Crafted 0/4 badge(s) successfully.", BadgeCraftingCommand.FormatCraftResult("bot1", result.Crafted, result.Attempted));
 	}
 
 	[Fact]
@@ -228,10 +229,10 @@ public sealed class BadgeCraftingCommandTests {
 
 		var result = await BadgeCraftingCommand.CraftAvailableBadgesAsync(craftable, null, CraftFrom(remaining));
 
-		Assert.Equal(2, result.Success);
+		Assert.Equal(2, result.Crafted);
 		Assert.Equal(4, result.Attempted);
 		Assert.Equal(0, remaining[730]);
-		Assert.Equal("<bot1> Crafted 2/4 badge(s) successfully.", BadgeCraftingCommand.FormatCraftResult("bot1", result.Success, result.Attempted));
+		Assert.Equal("<bot1> Crafted 2/4 badge(s) successfully.", BadgeCraftingCommand.FormatCraftResult("bot1", result.Crafted, result.Attempted));
 	}
 
 	[Fact]
@@ -241,7 +242,7 @@ public sealed class BadgeCraftingCommandTests {
 
 		var result = await BadgeCraftingCommand.CraftAvailableBadgesAsync(craftable, null, CraftFrom(remaining));
 
-		Assert.Equal(2, result.Success);
+		Assert.Equal(2, result.Crafted);
 		Assert.Equal(2, result.Attempted);
 		Assert.Equal(8, remaining[730]);
 	}
@@ -256,28 +257,79 @@ public sealed class BadgeCraftingCommandTests {
 			null,
 			(_, foil) => {
 				if (!foil) {
-					return Task.FromResult(false);
+					return Task.FromResult(CraftAttemptOutcome.Rejected);
 				}
 
 				foilCrafted++;
-				return Task.FromResult(foilCrafted == 1);
+				return Task.FromResult(foilCrafted == 1 ? CraftAttemptOutcome.Crafted : CraftAttemptOutcome.Rejected);
 			}
 		);
 
-		Assert.Equal(1, result.Success);
+		Assert.Equal(1, result.Crafted);
 		Assert.Equal(1, result.Attempted);
+		Assert.Equal(0, result.Rejected);
 		Assert.Equal(1, foilCrafted);
 	}
 
-	private static Func<int, bool, Task<bool>> CraftFrom(Dictionary<int, int> remaining) =>
+	[Fact]
+	public async Task CraftAvailableBadgesAsync_RejectedTargetAttemptedOnceAndContinues() {
+		var craftable = new Dictionary<(int AppId, bool Foil), int> {
+			{ (730, false), 0 },
+			{ (440, false), 0 }
+		};
+		var attempts = new Dictionary<int, int>();
+
+		var result = await BadgeCraftingCommand.CraftAvailableBadgesAsync(
+			craftable,
+			1,
+			(appId, _) => {
+				attempts[appId] = attempts.GetValueOrDefault(appId) + 1;
+
+				return Task.FromResult(appId == 440 ? CraftAttemptOutcome.Crafted : CraftAttemptOutcome.Rejected);
+			}
+		);
+
+		Assert.Equal(1, result.Crafted);
+		Assert.Equal(2, result.Attempted);
+		Assert.Equal(1, result.Rejected);
+		Assert.Equal(1, attempts[730]);
+		Assert.Equal(1, attempts[440]);
+	}
+
+	[Fact]
+	public async Task CraftAvailableBadgesAsync_CancellationStopsFurtherAttempts() {
+		var craftable = new Dictionary<(int AppId, bool Foil), int> {
+			{ (730, false), 0 },
+			{ (440, false), 0 }
+		};
+		using var cts = new CancellationTokenSource();
+		int attempts = 0;
+
+		await Assert.ThrowsAnyAsync<OperationCanceledException>(() => BadgeCraftingCommand.CraftAvailableBadgesAsync(
+			craftable,
+			null,
+			async (_, _) => {
+				attempts++;
+
+				await cts.CancelAsync().ConfigureAwait(false);
+
+				return CraftAttemptOutcome.Rejected;
+			},
+			cancellationToken: cts.Token
+		));
+
+		Assert.Equal(1, attempts);
+	}
+
+	private static Func<int, bool, Task<CraftAttemptOutcome>> CraftFrom(Dictionary<int, int> remaining) =>
 		(appId, _) => {
 			if (remaining.GetValueOrDefault(appId) <= 0) {
-				return Task.FromResult(false);
+				return Task.FromResult(CraftAttemptOutcome.Rejected);
 			}
 
 			remaining[appId]--;
 
-			return Task.FromResult(true);
+			return Task.FromResult(CraftAttemptOutcome.Crafted);
 		};
 
 	[Theory]
