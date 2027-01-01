@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.1.0.0] - 2027-01-01
+
+### Added
+- Authenticated farming-status API `POST /Api/BotManager/FarmingStatus` (`{ botNames: [...] }`) returning one structured entry per requested bot: farming state (`Farming`/`Idle`/`Paused`/`NotConnected`/`NotLoaded`), queue and remaining-work counts, currently farming games, and plugin-observed transition timestamps (loaded, logged on, disconnected, farming started/stopped/finished with the last finish's farmed-something flag), so clients no longer parse localized `status` command text or infer nothing-to-farm from polling. The endpoint is read-only; unknown or archived bots report `NotLoaded` inside the batch instead of failing it, and missing/empty/invalid requests return `400`.
+- Per-bot farming/lifecycle transition tracking in the plugin entry point via `IBotCardsFarmerInfo` (started/stopped/finished) alongside the existing init/logon/disconnect handlers.
+
+### Changed
+- ArchiSteamFarm submodule bumped from 7.0.0.12 to 7.0.1.10.
+
 ## [1.0.0.4] - 2026-12-18
 
 ### Added
@@ -43,6 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - `ADDFRIEND` command: invites a numeric SteamID as a friend from a bot.
 - Automatic updates via GitHub releases (`ASFPlus-V7.zip`/`ASFPlus-V6.zip` assets).
 
+[1.1.0.0]: https://github.com/candelacode/ASFPlus/compare/v1.0.0.4...v1.1.0.0
 [1.0.0.4]: https://github.com/candelacode/ASFPlus/compare/v1.0.0.3...v1.0.0.4
 [1.0.0.3]: https://github.com/candelacode/ASFPlus/compare/v1.0.0.2...v1.0.0.3
 [1.0.0.2]: https://github.com/candelacode/ASFPlus/compare/v1.0.0.1...v1.0.0.2

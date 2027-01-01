@@ -16,7 +16,7 @@
 
 ## 4. ArchiSteamFarm submodule bump
 
-- [x] 4.1 Attempt the submodule bump from 7.0.0.12 to the current 7.0.1.x (7.0.1.4 known-good) and verify `dotnet build ASFPlus.slnx -c Release -p:ContinuousIntegrationBuild=true -p:UseAppHost=false --nologo` plus the full `ASFPlus.Tests` run pass on the new pin; if either fails, revert the pin, keep 7.0.0.12, and record the failure in this task's completion note. (Done: pin now at 7.0.1.4 `9b53c634f`, build and full suite pass; `.gitmodules` branch field left unchanged because upstream has no `7.0.1.4` branch, only the tag.)
+- [x] 4.1 Attempt the submodule bump from 7.0.0.12 to the current 7.0.1.x (7.0.1.4 known-good) and verify `dotnet build ASFPlus.slnx -c Release -p:ContinuousIntegrationBuild=true -p:UseAppHost=false --nologo` plus the full `ASFPlus.Tests` run pass on the new pin; if either fails, revert the pin, keep 7.0.0.12, and record the failure in this task's completion note. (Done: pin verified on 7.0.1.4, then rebased onto the automation's 7.0.1.10 bump and re-verified there — final pin 7.0.1.10 `784b41ab8`, build and full suite pass; `.gitmodules` branch field left unchanged because upstream publishes version tags, not branches.)
 
 ## 5. Release bookkeeping and full verification
 
