@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using ArchiSteamFarm.IPC.Controllers.Api;
 using ArchiSteamFarm.IPC.Responses;
+using ArchiSteamFarm.Steam;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ASFPlus;
@@ -12,9 +13,14 @@ namespace ASFPlus;
 [Route("Api/BotManager")]
 public sealed class BotManagerController : ArchiController {
 	private readonly BotManagementService service;
+	private readonly Func<string, Bot?>? farmingBotResolver;
 
-	public BotManagerController() {
+	public BotManagerController() : this(null) {
+	}
+
+	internal BotManagerController(Func<string, Bot?>? farmingBotResolver) {
 		service = new BotManagementService();
+		this.farmingBotResolver = farmingBotResolver;
 	}
 
 	[HttpPost("Enable")]
@@ -83,6 +89,28 @@ public sealed class BotManagerController : ArchiController {
 			};
 
 			return Ok(new GenericResponse<BotStatusResponse>(response));
+		} catch (Exception e) {
+			return StatusCode((int) HttpStatusCode.InternalServerError, new GenericResponse(false, e.Message));
+		}
+	}
+
+	[HttpPost("FarmingStatus")]
+	[ProducesResponseType(typeof(GenericResponse<IReadOnlyDictionary<string, BotFarmingStateResponse>>), (int) HttpStatusCode.OK)]
+	[ProducesResponseType(typeof(GenericResponse), (int) HttpStatusCode.BadRequest)]
+	[ProducesResponseType(typeof(GenericResponse), (int) HttpStatusCode.InternalServerError)]
+	public ActionResult<GenericResponse<IReadOnlyDictionary<string, BotFarmingStateResponse>>> GetFarmingStatus([FromBody] BotFarmingStatusRequest? request) {
+		if (request is null) {
+			return BadRequest(new GenericResponse(false, "Bot names are required."));
+		}
+
+		string? validationError = BotConfigRequestValidator.ValidateFarmingStatusRequest(request);
+		if (validationError is not null) {
+			return BadRequest(new GenericResponse(false, validationError));
+		}
+
+		try {
+			IReadOnlyDictionary<string, BotFarmingStateResponse> result = BotFarmingStatusService.GetFarmingStates(request.BotNames, farmingBotResolver);
+			return Ok(new GenericResponse<IReadOnlyDictionary<string, BotFarmingStateResponse>>(result));
 		} catch (Exception e) {
 			return StatusCode((int) HttpStatusCode.InternalServerError, new GenericResponse(false, e.Message));
 		}

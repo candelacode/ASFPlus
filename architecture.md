@@ -13,6 +13,9 @@ ASFPlus/
 │   ├── CSItemForwarder.cs      # Startup scan + trade-offer forwarding
 │   ├── BotManagementService.cs # Bot enable/disable/status logic over the config directory
 │   ├── BotManagerController.cs # REST API controller under /Api/BotManager
+│   ├── FarmingStateTracker.cs # Per-bot lifecycle/farming transition timestamps observed by the plugin
+│   ├── BotFarmingStatusService.cs # Structured farming-state derivation over live CardsFarmer + tracker records
+│   ├── BotFarmingStatusApiModels.cs # Farming-status request/response DTOs
 │   ├── BotConfigController.cs, BotConfigService.cs, BotConfigApiModels.cs, BotConfigRequestValidator.cs, AsfConfigDirectory.cs # /Api/BotConfig
 │   ├── BadgeCraftingCommand.cs, BadgeCraftingWebRequest.cs, BadgeCraftingHtmlParser.cs # CRAFTBADGE command + scraping
 │   ├── BadgeCraftingController.cs, BadgeCraftingEndpointService.cs, BadgeCraftingApiModels.cs # /Api/BadgeCrafting
@@ -36,6 +39,8 @@ ASFPlus/
 - `CSItemForwarder` — depends on `Bot`; owns the `ForwardCsItemsToMaster` and `PerformStartupScan` methods.
 - `BotManagementService` — no `Bot` dependency; manipulates bot config archives in ASF's config directory.
 - `BotManagerController` — ASP.NET controller exposing the REST endpoints.
+- `FarmingStateTracker` — static per-bot transition records (loaded, logged on/off, farming started/stopped/finished) fed by entry-point plugin events; retained after unload as last-observed-episode data.
+- `BotFarmingStatusService` — read-only structured farming state: exact loaded-bot resolution plus live `CardsFarmer` reads merged with tracker records; pure state/state-since derivation lives in `FarmingStateResolver` for unit testing without `Bot` instances.
 - `BotConfigService` — config template/create/status operations plus safe level-up inspection and preference updates; reads/writes only in ASF's active config directory.
 - `BotConfigController` — typed authenticated IPC endpoints under `/Api/BotConfig`.
 - `BotConfigApiModels` — request/response DTOs shared by the plugin API contract.
@@ -90,6 +95,10 @@ The shared `AsfConfigDirectory` resolver resolves ASF's active config directory 
 - System files (`.gitkeep`, `ASF.json`, `ASF.db`, etc.) are filtered out of bot management.
 
 The controller (`/Api/BotManager/Enable`, `/Disable`, `/IsEnabled/{botName}`, `/Status`) delegates to the service and maps results to ASF `GenericResponse`/`GenericResponse<T>` shapes.
+
+### Farming status — `POST /Api/BotManager/FarmingStatus`
+
+The entry point implements `IBotCardsFarmerInfo` in addition to its existing interfaces and records every lifecycle/farming transition into `FarmingStateTracker` (init → loaded, logged on/off, farming started/stopped/finished with the finish's farmed-something flag), following the `BotStartupScanned` per-bot state precedent. The endpoint accepts `{ botNames: [...] }` (missing/empty/invalid → `400`, mirroring `ValidateFarmingStatusRequest`) and returns one `BotFarmingStateResponse` per requested bot: names with no loaded bot report `NotLoaded` inside the batch instead of failing it. For loaded bots the state derives live — `NotConnected` when not connected/logged on, then `Paused`, `Farming` (`CardsFarmer.NowFarming`), else `Idle` — with queue sizes, remaining cards, and current games copied from `GamesToFarmReadOnly`/`CurrentGamesFarmingReadOnly`. `stateSinceUtc` is the last recorded transition relevant to the derived state (nullable when nothing was observed; never fabricated) and `lastFinishedFarmedSomething == false` with an empty queue is the authoritative nothing-to-farm signal. The query is read-only and inherits the global `/Api` authentication via `ArchiController`, like every sibling controller.
 
 ### Bot config API — `/Api/BotConfig`
 

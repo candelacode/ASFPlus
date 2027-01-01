@@ -22,7 +22,7 @@ namespace ASFPlus;
 
 [Export(typeof(IPlugin))]
 [UsedImplicitly]
-public sealed class ASFPlus : IASF, IBot, IBotConnection, IBotCommand, IGitHubPluginUpdates, IBotModules, IBotTradeOfferResults {
+public sealed class ASFPlus : IASF, IBot, IBotConnection, IBotCommand, IGitHubPluginUpdates, IBotModules, IBotTradeOfferResults, IBotCardsFarmerInfo {
 	private static readonly ConcurrentDictionary<string, IReadOnlyDictionary<string, JsonElement>?> BotAdditionalProperties = new();
 	private static readonly ConcurrentDictionary<string, bool> BotStartupScanned = new();
 
@@ -49,10 +49,18 @@ public sealed class ASFPlus : IASF, IBot, IBotConnection, IBotCommand, IGitHubPl
 
 		BotAdditionalProperties.TryRemove(bot.BotName, out _);
 		BotStartupScanned.TryRemove(bot.BotName, out _);
+
+		// FarmingStateTracker records intentionally survive unload: they describe
+		// the last observed episode, and readers must not treat them as live state.
 		return Task.CompletedTask;
 	}
 
-	public Task OnBotInit(Bot bot, CancellationToken cancellationToken = default) => Task.CompletedTask;
+	public Task OnBotInit(Bot bot, CancellationToken cancellationToken = default) {
+		ArgumentNullException.ThrowIfNull(bot);
+
+		FarmingStateTracker.RecordLoaded(bot.BotName, DateTime.UtcNow);
+		return Task.CompletedTask;
+	}
 
 	public Task OnBotInitModules(Bot bot, IReadOnlyDictionary<string, JsonElement>? additionalConfigProperties = null, CancellationToken cancellationToken = default) {
 		ArgumentNullException.ThrowIfNull(bot);
@@ -61,7 +69,33 @@ public sealed class ASFPlus : IASF, IBot, IBotConnection, IBotCommand, IGitHubPl
 		return Task.CompletedTask;
 	}
 
-	public Task OnBotDisconnected(Bot bot, EResult reason, CancellationToken cancellationToken = default) => Task.CompletedTask;
+	public Task OnBotDisconnected(Bot bot, EResult reason, CancellationToken cancellationToken = default) {
+		ArgumentNullException.ThrowIfNull(bot);
+
+		FarmingStateTracker.RecordDisconnected(bot.BotName, DateTime.UtcNow);
+		return Task.CompletedTask;
+	}
+
+	public Task OnBotFarmingStarted(Bot bot, CancellationToken cancellationToken = default) {
+		ArgumentNullException.ThrowIfNull(bot);
+
+		FarmingStateTracker.RecordFarmingStarted(bot.BotName, DateTime.UtcNow);
+		return Task.CompletedTask;
+	}
+
+	public Task OnBotFarmingStopped(Bot bot, CancellationToken cancellationToken = default) {
+		ArgumentNullException.ThrowIfNull(bot);
+
+		FarmingStateTracker.RecordFarmingStopped(bot.BotName, DateTime.UtcNow);
+		return Task.CompletedTask;
+	}
+
+	public Task OnBotFarmingFinished(Bot bot, bool farmedSomething, CancellationToken cancellationToken = default) {
+		ArgumentNullException.ThrowIfNull(bot);
+
+		FarmingStateTracker.RecordFarmingFinished(bot.BotName, farmedSomething, DateTime.UtcNow);
+		return Task.CompletedTask;
+	}
 
 	public async Task OnBotLoggedOn(Bot bot, CancellationToken cancellationToken = default) {
 		ArgumentNullException.ThrowIfNull(bot);
@@ -69,6 +103,8 @@ public sealed class ASFPlus : IASF, IBot, IBotConnection, IBotCommand, IGitHubPl
 		if (!bot.IsConnectedAndLoggedOn) {
 			return;
 		}
+
+		FarmingStateTracker.RecordLoggedOn(bot.BotName, DateTime.UtcNow);
 
 		if (!IsSendCsItemsEnabled(bot)) {
 			return;

@@ -5,6 +5,7 @@ A plugin for [ArchiSteamFarm](https://github.com/JustArchiNET/ArchiSteamFarm) th
 ## Features
 
 - **Bot management REST API**: enable, disable, list status, and query the enabled state of bots via ASF's IPC interface.
+- **Farming status API**: authenticated batch endpoint (`POST /Api/BotManager/FarmingStatus`) returning structured per-bot farming state, remaining-work counts, current games, and plugin-observed transition timestamps — no localized `status` text parsing needed on the client.
 - **CS item detection** in bot inventories after trade offers.
 - **Startup scan** of bot CS inventory when the bot logs on.
 - **Per-bot opt-in** via the `SendCSItems` JSON property (default: `false`).
@@ -91,6 +92,50 @@ Returns a list of all bots with their status.
 }
 ```
 
+#### Get Farming Status
+
+```
+POST /Api/BotManager/FarmingStatus
+Content-Type: application/json
+
+{ "botNames": ["Bot1", "Bot2"] }
+```
+
+Returns one structured farming-state entry per requested bot in a single response: loaded/connected flags, farming state (`Farming`, `Idle`, `Paused`, `NotConnected`, or `NotLoaded` for unknown/archived bots), queue and remaining-work counts, currently farming games, and plugin-observed transition timestamps (`stateSinceUtc`, loaded/logged-on/disconnected, farming started/stopped/finished, and whether the last finish farmed anything). An `Idle` bot whose last finish farmed nothing with an empty queue has nothing to farm; an `Idle` bot with queued games is between farming recalculations. The query is read-only and never starts or stops farming.
+
+**Response:**
+```json
+{
+  "success": true,
+  "result": {
+    "Bot1": {
+      "botName": "Bot1",
+      "loaded": true,
+      "connectedAndLoggedOn": true,
+      "farmingState": "Farming",
+      "nowFarming": true,
+      "paused": false,
+      "queueSize": 3,
+      "gamesRemaining": 3,
+      "cardsRemaining": 7,
+      "currentGames": [{ "appId": 123, "gameName": "Example", "cardsRemaining": 2, "hoursPlayed": 1.5 }],
+      "stateSinceUtc": "2027-01-01T10:00:00Z",
+      "loadedAtUtc": "2027-01-01T09:55:00Z",
+      "lastLoggedOnUtc": "2027-01-01T09:56:00Z",
+      "lastDisconnectedUtc": null,
+      "lastFarmingStartedUtc": "2027-01-01T10:00:00Z",
+      "lastFarmingStoppedUtc": null,
+      "lastFarmingFinishedUtc": null,
+      "lastFinishedFarmedSomething": null
+    }
+  }
+}
+```
+
+- `200 OK`: One entry per requested bot (unknown/archived names report `NotLoaded`)
+- `400 Bad Request`: Bot names are required, or a bot name is invalid
+- `500 Internal Server Error`: Error occurred
+
 ### Example usage
 
 ```bash
@@ -98,6 +143,7 @@ curl -X POST "http://localhost:1242/Api/BotManager/Enable?botName=MyBot"
 curl -X POST "http://localhost:1242/Api/BotManager/Disable?botName=MyBot"
 curl "http://localhost:1242/Api/BotManager/IsEnabled/MyBot"
 curl "http://localhost:1242/Api/BotManager/Status"
+curl -X POST "http://localhost:1242/Api/BotManager/FarmingStatus" -H "Content-Type: application/json" -d '{"botNames":["MyBot"]}'
 ```
 
 ## Bot config API

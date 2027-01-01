@@ -43,6 +43,20 @@ internal static class BotConfigRequestValidator {
 			? "Bot name is required and must be a valid ASF bot name."
 			: null;
 
+	internal static string? ValidateFarmingStatusRequest(BotFarmingStatusRequest? request) {
+		if (request?.BotNames is null) {
+			return "Bot names are required.";
+		}
+
+		if (request.BotNames.Count == 0) {
+			return "Bot names are required.";
+		}
+
+		return request.BotNames.Any(name => !IsValidBotName(name))
+			? "Every bot name must be a valid ASF bot name."
+			: null;
+	}
+
 	internal static string? ValidateCraftBadgesRequest(CraftBadgesRequest? request) {
 		if (request is null) {
 			return "Badge craft request is required.";
